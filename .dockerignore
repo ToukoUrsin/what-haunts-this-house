@@ -1,0 +1,10 @@
+.git
+.kiro
+data/raw
+data/sample_homes.csv
+tests
+docs
+__pycache__
+*.pyc
+.venv
+node_modules

@@ -52,7 +52,7 @@ CREATE TABLE ust (
 );
 ```
 
-The same pattern applies to: `npl` (Superfund points), `fuds` (FUDS property points), `wells`, `brownfields`, `cemeteries`.
+The same pattern applies to: `npl` (Superfund points), `fuds` (FUDS property points), `wells`, `cemeteries`.
 
 ### Polygon layers — point-in-polygon tables
 
@@ -69,7 +69,7 @@ CREATE TABLE npl_polygons (
 CREATE INDEX npl_polygons_bbox ON npl_polygons(bbox_minLon, bbox_maxLon, bbox_minLat, bbox_maxLat);
 ```
 
-The same pattern applies to `fuds_mrs_polygons` and `radon_polygons`.
+The same pattern applies to `fuds_mrs_polygons` and `radon_polygons`. Radon polygons are stored only for rows where `GRP == 1` (the USGS "high" class, Radon Index 12+, aligned with EPA radon zone 1; GRP 3 is the low class, verified against the RI values in the data).
 
 ### numbers.json schema (excerpt)
 
@@ -80,7 +80,6 @@ The same pattern applies to `fuds_mrs_polygons` and `radon_polygons`.
   "npl_site_count": 1340,
   "fuds_property_count": 4500,
   "well_count": 130121,
-  "brownfield_count": 9876,
   "radon_high_zone_area_km2": 999999,
   "cemetery_count": 12345,
   "proof_number_sample_size": 10000,
@@ -111,9 +110,9 @@ def find_haunts(lat: float, lon: float) -> HauntResult
 
 4. **Orphaned wells** — R\*Tree range query within bbox bounding 1,000 m, filter by distance ≤ 1,000 m.
 
-5. **Brownfields** — R\*Tree range query within bbox bounding 500 m, filter by distance ≤ 500 m.
+5. **Brownfields** — *(removed; no national point dataset available.)*
 
-6. **Radon** — Polygon check only: candidate polygons whose bbox contains the point, then exact WKT point-in-polygon test for "high" zones.
+6. **Radon** — Polygon check only: candidate polygons whose bbox contains the point, then exact point-in-polygon test for zones where `GRP == 1` (high potential).
 
 7. **Cemeteries** — R\*Tree range query within bbox bounding 200 m, filter by distance ≤ 200 m. Tagged as non-hazard in result.
 

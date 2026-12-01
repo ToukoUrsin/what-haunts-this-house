@@ -30,7 +30,7 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 
 6. **[Ubiquitous]** The system shall render a drawn house illustration with one ghost per distinct hazard type found.
 7. **[Ubiquitous]** Each ghost shall display a one-sentence caption in plain English including: hazard type, distance in metres or miles (whichever is shorter to display), and year of the record.
-8. **[Ubiquitous]** The system shall not display more ghost slots than there are distinct hazard layer types (8 total: UST, Superfund, FUDS, well, brownfield, radon, flood, cemetery).
+8. **[Ubiquitous]** The system shall not display more ghost slots than there are distinct hazard layer types (7 total: UST, Superfund, FUDS, well, radon, flood, cemetery).
 9. **[Event-driven]** When no hazard record is found within any trigger distance, the system shall display the empty-state message and name the nearest record of each type regardless of distance.
 10. **[Unwanted behaviour]** The system shall not use the words "contaminated", "toxic", "dangerous", or "unsafe" in any generated caption unless those words appear verbatim in the source record and are explicitly quoted.
 
@@ -77,8 +77,8 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 19. **[Ubiquitous]** The system shall trigger the Superfund layer only when the query point is inside a site boundary polygon or within 1,609 m (1 mile) of the site point.
 20. **[Ubiquitous]** The system shall trigger the FUDS layer only when the query point is inside a Munitions Response Site polygon or within 1,609 m of the FUDS property point.
 21. **[Ubiquitous]** The system shall trigger the orphaned well layer only for well records within 1,000 m of the query coordinates.
-22. **[Ubiquitous]** The system shall trigger the brownfield layer only for properties within 500 m of the query coordinates.
-23. **[Ubiquitous]** The system shall trigger the radon layer only when the query point falls inside a "high" geologic radon potential polygon.
+22. **[Ubiquitous]** ~~Brownfields removed — no national point dataset available.~~
+23. **[Ubiquitous]** The system shall trigger the radon layer only when the query point falls inside a "high" geologic radon potential polygon (GRP == 1, the USGS "high" class with Radon Index 12+, per USGS Open-File Report 93-292).
 24. **[Ubiquitous]** The system shall display the cemetery layer (non-hazard) only for GNIS cemetery records within 200 m of the query coordinates.
 
 ---

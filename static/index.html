@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What Haunts This House</title>
+<meta name="description" content="Type a US address. See the public hazard records near it that home listings leave out.">
+<meta name="theme-color" content="#fdfcf9">
+<link rel="preload" href="/static/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/ghost.svg" type="image/svg+xml">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ghost" viewBox="0 0 40 48">
+      <path d="M4 45V20a16 16 0 0 1 32 0v25l-5.33-5-5.34 5L20 40l-5.33 5-5.34-5z" fill="#fff" stroke="#1c1a17" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="14.5" cy="21" r="2.6" fill="#1c1a17"/><circle cx="25.5" cy="21" r="2.6" fill="#1c1a17"/>
+      <ellipse cx="20" cy="29" rx="2.4" ry="3" fill="#1c1a17"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="sign">
+  <a class="sign-board" href="/" aria-label="What Haunts This House, home">
+    <span class="sign-title">What haunts<br>this house</span>
+  </a>
+  <p class="sign-rider">What the listing leaves out</p>
+</header>
+
+<main>
+  <form class="ask" id="ask" novalidate>
+    <label for="addr">US street address</label>
+    <div class="ask-row">
+      <input id="addr" name="address" type="text" inputmode="text" autocomplete="street-address" placeholder="1600 Main St, Springfield, IL" required>
+      <button type="submit" id="go">Check</button>
+    </div>
+    <p class="ask-error" id="err" role="alert" hidden></p>
+    <div class="samples" id="samples" hidden>
+      <span>Or open a public place:</span>
+      <ul id="sample-list"></ul>
+    </div>
+  </form>
+
+  <section class="flyer" id="flyer" hidden aria-live="polite">
+    <div class="flyer-head">
+      <p class="open-tag">Open house</p>
+      <h1 class="flyer-addr" id="where"></h1>
+      <p class="flyer-count" id="count"></p>
+    </div>
+
+    <div class="flyer-body">
+      <figure class="house" id="house">
+        <div class="house-art">
+        <svg viewBox="0 0 320 300" role="img" aria-labelledby="house-title">
+          <title id="house-title">The house, with one window per kind of public record</title>
+          <rect x="248" y="34" width="22" height="46" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
+          <path d="M28 128 160 30l132 98" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="44" y="120" width="232" height="150" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
+          <path d="M20 270h280" stroke="#1c1a17" stroke-width="3"/>
+          <rect x="140" y="200" width="40" height="70" fill="#1c1a17"/>
+          <circle cx="172" cy="236" r="2.5" fill="#fdfcf9"/>
+          <g class="fence" id="fence" style="display:none">
+            <path d="M286 270v-26m10 26v-26m10 26v-26M282 252h28" stroke="#1c1a17" stroke-width="2"/>
+          </g>
+        </svg>
+        <div class="windows" id="windows"></div>
+        </div>
+        <figcaption class="idle-note">Each window is one kind of public record. Type an address and see which ones light up.</figcaption>
+      </figure>
+
+      <div class="roster">
+        <h2 class="roster-title" id="roster-title">Meet the residents</h2>
+        <ul class="residents" id="residents"></ul>
+        <div class="quiet" id="quiet" hidden>
+          <p class="quiet-line">Suspiciously quiet.</p>
+          <p>No hazard record lies within our distances of this address. The nearest of each kind:</p>
+          <ul class="nearest" id="nearest"></ul>
+        </div>
+        <ul class="neighbours" id="neighbours"></ul>
+      </div>
+    </div>
+
+    <p class="fine">Fine print: this shows how far this address is from public hazard records. It is not a test of the home. A record nearby does not mean the home is affected, and no record does not mean it is clear. <a href="/methods">How we check</a></p>
+  </section>
+
+  <p class="proof" id="proof" hidden></p>
+</main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <form method="dialog" class="sheet-close"><button aria-label="Close">Close</button></form>
+  <div id="sheet-body"></div>
+</dialog>
+
+<footer class="foot">
+  <a href="/methods">Sources and method</a>
+  <span>Built by Touko Ursin with Kiro and Claude.</span>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

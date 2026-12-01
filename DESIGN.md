@@ -1,0 +1,15 @@
+# DESIGN.md — What Haunts This House
+
+## World
+An open-house flyer for a haunted house. The listing a seller prints shows the kitchen; ours shows the residents nobody mentions: each public hazard record is a ghost in a window of a drawn house, and the roster below introduces them like features on a flyer ("Meet the residents"). The yard sign is the header. The flyer's fine print carries the honesty rule: distance to a public record, never a test of the home.
+
+Fused from: real-estate open-house flyer + yard sign (assigned), with the character-roster grammar (each resident gets a name plate, a date, one line).
+
+## System
+- Palette: flyer white #fdfcf9, ink #1c1a17, muted ink #5b564d, rule #ddd7ca, one rider colour #a63c17 (yard-sign rider and the only accent; links, focus, counts), lit window #f3cd55, dark window #2b2824. Ghosts are white with an ink outline. No gradients.
+- Type: Archivo variable (self-hosted, OFL). Sign and headlines at font-stretch 68-75%, weight 800, uppercase, tight leading — the yard-sign voice. Body at 100% stretch, 400, 17px/1.45. Numbers tabular.
+- Shapes: square corners on paper and sign (print), 2px ink rules, the only round things are ghosts and the attic window.
+- Topology: one page. Sign (header) → address form → result flyer (house, roster, fine print). Ghost detail opens as a bottom sheet (dialog). Methods is a separate Read page with the same sign.
+- States: idle (sign, form, sample places, headline number), loading (house drawn, windows dark, status line), result (lit windows with ghosts, roster), quiet result (all windows dark, "Suspiciously quiet", nearest record of each kind), error (plain sentence under the field, field keeps its text), flood unknown (shuttered window marked "?").
+- Motion: one authored moment — ghosts rise into their windows one after another when a result lands (transform/opacity, 420ms, 90ms stagger). Nothing else moves. prefers-reduced-motion: no motion.
+- Responsive: designed at 390px; above 720px the flyer gets a two-column layout (house left, roster right).

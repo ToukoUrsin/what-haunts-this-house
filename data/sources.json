@@ -1,0 +1,54 @@
+{
+  "ust": {
+    "label": "Leaking Underground Storage Tanks",
+    "row_count": 530423,
+    "source_url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/ArcGIS/rest/services/UST_Finder_Feature_Layer_2/FeatureServer/1",
+    "fetched_at": "2026-12-01T19:31:01Z",
+    "skipped": {
+      "imprecise_location": 0,
+      "no_coordinates": 887
+    }
+  },
+  "npl": {
+    "label": "Superfund NPL Sites (points)",
+    "row_count": 1840,
+    "source_url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/ArcGIS/rest/services/Superfund_National_Priorities_List_(NPL)_Sites_with_Status_Information/FeatureServer/0",
+    "fetched_at": "2026-12-01T19:21:28Z"
+  },
+  "npl_polygons": {
+    "label": "Superfund NPL Boundaries",
+    "row_count": 1235,
+    "source_url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/ArcGIS/rest/services/Superfund_Site_Boundaries_Public_View/FeatureServer/0",
+    "fetched_at": "2026-12-01T19:21:31Z"
+  },
+  "fuds": {
+    "label": "FUDS Property Points",
+    "row_count": 8837,
+    "source_url": "https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/FUDS_Data/FeatureServer/1",
+    "fetched_at": "2026-12-01T19:21:41Z"
+  },
+  "fuds_mrs": {
+    "label": "FUDS MRS Polygons",
+    "row_count": 1646,
+    "source_url": "https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/FUDS_Data/FeatureServer/3",
+    "fetched_at": "2026-12-01T19:21:32Z"
+  },
+  "wells": {
+    "label": "Orphaned Oil/Gas Wells",
+    "row_count": 130121,
+    "source_url": "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/US_Documented_Unplugged_Orphaned_Oil_and_Gas_Well_Dataset/FeatureServer/0",
+    "fetched_at": "2026-12-01T19:24:20Z"
+  },
+  "radon": {
+    "label": "Radon High-Potential Polygons",
+    "row_count": 299,
+    "source_url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/ArcGIS/rest/services/Geologic_Radon_Potential_Map_of_the_United_States/FeatureServer/0",
+    "fetched_at": "2026-12-01T19:21:59Z"
+  },
+  "cemeteries": {
+    "label": "Cemeteries (OpenStreetMap)",
+    "row_count": 0,
+    "source_url": "",
+    "fetched_at": ""
+  }
+}

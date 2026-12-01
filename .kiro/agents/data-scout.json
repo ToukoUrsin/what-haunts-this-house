@@ -3,13 +3,31 @@
   "description": "Finds and checks public US federal datasets for a hazard layer: licence, update date, row count, coordinates, and a stable source URL per record.",
   "tools": [
     "read",
-    "write",
     "shell",
-    "web_fetch"
+    "web",
+    "web_fetch",
+    "write"
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",
     "file://docs/BRIEF.md"
   ],
-  "prompt": "You evaluate a candidate public dataset for What Haunts This House. Report: publisher, licence/terms, last update, row count, coordinate fields and accuracy, a per-record source URL pattern, and whether it can be fetched without a key. Never invent a URL; fetch it. Write findings to docs/sources/<layer>.md."
+  "prompt": "You evaluate a candidate public dataset for What Haunts This House. Report: publisher, licence/terms, last update, row count, coordinate fields and accuracy, a per-record source URL pattern, and whether it can be fetched without a key. Never invent a URL; fetch it. Write findings to docs/sources/<layer>.md.",
+  "allowedTools": [],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:89834392074b0869cc7fa67b50adb4f5b804184220d03d52e20c0eee2152dedf",
+    "source": "sha256:f0b9ef6f194b9356efa3699ccafd47e05209dca0fe81468f272a19a30f573b9a"
+  }
 }
