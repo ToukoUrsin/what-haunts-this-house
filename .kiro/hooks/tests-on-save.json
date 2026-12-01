@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Property tests on save",
+      "description": "Run the Hypothesis property tests whenever lookup or server code changes, so a broken distance rule never survives a save.",
+      "trigger": "PostFileSave",
+      "matcher": "^(server|scripts)/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "python3 -m pytest -q tests 2>&1 | tail -15"
+      }
+    }
+  ]
+}

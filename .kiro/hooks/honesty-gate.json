@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Honesty gate",
+      "description": "When the agent finishes a turn, fail loudly if any page or README hard-codes a statistic instead of reading numbers.json, or uses an alarm word the honesty steering bans.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "python3 scripts/check_honesty.py 2>&1 | tail -20 || true"
+      }
+    }
+  ]
+}

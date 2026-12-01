@@ -1,0 +1,70 @@
+# Tasks — What Haunts This House
+
+Numbered checklist of implementation tasks. Each task is small enough to complete in one sitting. Requirement numbers reference `requirements.md`.
+
+---
+
+## Phase 1 — Data pipeline
+
+- [ ] **T1** Create `data/raw/` and `data/processed/` directories; add `.gitkeep` and a `README` listing each expected source file, its URL, and its licence. *(no req — scaffolding)*
+- [ ] **T2** Write `scripts/ingest/ust.py`: download EPA UST Finder CSV, normalise to `(id, lat, lon, name, reported, status, substance, source_url, dataset_date)`, write to `data/processed/ust.csv`. *(US-5, AC 18)*
+- [ ] **T3** Write `scripts/ingest/npl.py`: download EPA NPL GeoJSON (points + boundary polygons), normalise to `npl.csv` and `npl_polygons.csv`. *(US-5, AC 19)*
+- [ ] **T4** Write `scripts/ingest/fuds.py`: download USACE FUDS GDB/GeoJSON (property points + MRS polygons), normalise to `fuds.csv` and `fuds_mrs_polygons.csv`. *(US-5, AC 20)*
+- [ ] **T5** Write `scripts/ingest/wells.py`: download USGS Orphaned Well DB 2026 CSV (130,121 rows), normalise to `wells.csv`. *(US-5, AC 21)*
+- [ ] **T6** Write `scripts/ingest/brownfields.py`: download EPA ACRES CSV, normalise to `brownfields.csv`. *(US-5, AC 22)*
+- [ ] **T7** Write `scripts/ingest/radon.py`: download USGS radon potential shapefile, extract "high" polygons, write to `radon_polygons.csv` (WKT + bbox). *(US-5, AC 23)*
+- [ ] **T8** Write `scripts/ingest/cemeteries.py`: download USGS GNIS cemeteries, normalise to `cemeteries.csv`. *(US-2, AC 8; US-5, AC 24)*
+- [ ] **T9** Write `scripts/build_db.py`: create `data/haunts.db`, define all tables and R\*Tree virtual tables as per design `## Data model`, load all processed CSVs. Script must be idempotent (DROP + recreate or upsert). *(US-5, AC 18–24)*
+- [ ] **T10** Write `scripts/build_numbers.py`: query `haunts.db` for all counts and the proof-number statistic; write `data/numbers.json` with `generated_at` timestamp. *(US-6, AC 25–26)*
+
+---
+
+## Phase 2 — Server core
+
+- [ ] **T11** Write `server/geocode.py`: call US Census Geocoder with a 10 s timeout; return `(lat, lon, matched_address)` or raise typed exceptions (`AddressNotFound`, `GeocoderUnavailable`). *(US-1, AC 2, 4)*
+- [ ] **T12** Write `server/fema.py`: call FEMA NFHL REST API with a 3 s timeout; return `FloodResult(status, zone, source_url)` where `status` ∈ `{inside_sfha, outside_sfha, timeout, error}`. *(US-4, AC 15–17)*
+- [ ] **T13** Implement `haversine_m` in `server/lookup.py` with Earth radius 6,371,000 m. *(design P3)*
+- [ ] **T14** Implement `bbox_for_radius(lat, lon, radius_m)` in `server/lookup.py`. *(design §Bounding-box derivation)*
+- [ ] **T15** Implement `query_ust(conn, lat, lon)` using R\*Tree range + distance filter, returning the nearest UST within 457 m or `None`. *(US-5, AC 18)*
+- [ ] **T16** Implement `query_npl(conn, lat, lon)`: polygon containment check then point buffer within 1,609 m. *(US-5, AC 19)*
+- [ ] **T17** Implement `query_fuds(conn, lat, lon)`: MRS polygon check then property point buffer within 1,609 m. *(US-5, AC 20)*
+- [ ] **T18** Implement `query_wells(conn, lat, lon)`: nearest well within 1,000 m. *(US-5, AC 21)*
+- [ ] **T19** Implement `query_brownfields(conn, lat, lon)`: nearest brownfield within 500 m. *(US-5, AC 22)*
+- [ ] **T20** Implement `query_radon(conn, lat, lon)`: polygon containment check for "high" zones. *(US-5, AC 23)*
+- [ ] **T21** Implement `query_cemeteries(conn, lat, lon)`: nearest cemetery within 200 m; tag as non-hazard. *(US-5, AC 24)*
+- [ ] **T22** Implement `find_haunts(lat, lon, conn)` in `server/lookup.py`: call T15–T21 for DB layers, run FEMA concurrently via `threading.Thread`, assemble and return `HauntResult`. *(US-2, AC 6–9; US-4, AC 15–17)*
+- [ ] **T23** Write `server/server.py`: Python 3.12 `http.server.BaseHTTPRequestHandler` routing `GET /`, `GET /static/*`, `GET /api/haunts`. Open `haunts.db` read-only on startup. *(US-1, AC 3; US-7, AC 27)*
+
+---
+
+## Phase 3 — API layer
+
+- [ ] **T24** Implement `/api/haunts` handler: parse `address` or `lat`+`lon` params, validate inputs, call `geocode.py` if needed, call `find_haunts`, serialise `HauntResult` to JSON per design `## API contract`. *(US-1, AC 2–4; US-5)*
+- [ ] **T25** Implement all API error responses (`400`, `404`, `502`, `500`) with machine-readable JSON slugs per design `## Error handling`. *(US-1, AC 4)*
+- [ ] **T26** Add CORS header `Access-Control-Allow-Origin: *` on `/api/haunts` responses to allow local dev. *(no req — dev ergonomics)*
+
+---
+
+## Phase 4 — Front end
+
+- [ ] **T27** Write `static/index.html`: static shell with address input, sample-place buttons, house SVG placeholder, ghost container. Must render meaningfully before JS runs. *(US-7, AC 27)*
+- [ ] **T28** Write `static/style.css`: ink-on-paper light theme, hand-drawn house aesthetic, 390 px minimum width, no horizontal scroll. *(US-7, AC 28–29)*
+- [ ] **T29** Write `static/app.js`: on form submit, call `/api/haunts?address=...`, render ghost elements per response. No framework; vanilla `fetch`. *(US-2, AC 6–7)*
+- [ ] **T30** Implement ghost tap → detail panel in `app.js`: render all fields from `record`, proximity disclaimer, next-step text, source link, dataset date. *(US-3, AC 11–14)*
+- [ ] **T31** Implement empty-state rendering in `app.js`: show calm message and nearest record per type. *(US-2, AC 9)*
+- [ ] **T32** Implement flood status display in `app.js` for all four states (`inside_sfha`, `outside_sfha`, `timeout`, `error`). *(US-4, AC 16–17)*
+
+---
+
+## Phase 5 — Tests
+
+- [ ] **T33** Write Hypothesis tests P1–P7 from design `## Correctness properties for Hypothesis` in `tests/test_lookup.py` using an in-memory SQLite DB populated with synthetic records. *(US-5; design P1–P7)*
+- [ ] **T34** Write `tests/test_api.py`: HTTP contract tests for success, `400`, `404`, `502`, `500` paths using `unittest` and `http.client`. *(US-1, AC 2–5; US-4)*
+- [ ] **T35** Add a `Makefile` target `make test` that runs both test files and exits non-zero on failure. *(no req — CI ergonomics)*
+
+---
+
+## Phase 6 — Numbers and Methods page
+
+- [ ] **T36** Write `static/methods.html`: plain-language explanation of each layer, distances, data sources, proof-number methodology. Every statistic rendered via JS reading `data/numbers.json`. *(US-6, AC 25–26)*
+- [ ] **T37** Verify that no HTML, JS, or Markdown file contains a hard-coded statistic (use `grep` in CI to check for numeric literals that should be in `numbers.json`). *(US-6, AC 25–26)*

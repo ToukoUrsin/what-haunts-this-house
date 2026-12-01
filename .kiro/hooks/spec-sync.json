@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep design and tasks in sync",
+      "description": "When requirements.md changes, ask the agent to update design.md and tasks.md so the three spec files never disagree.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/specs/.*/requirements\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "requirements.md just changed. Update design.md and tasks.md in the same spec folder so every acceptance criterion is covered by the design and by at least one task, and nothing in them contradicts requirements.md. Change nothing else."
+      }
+    }
+  ]
+}
