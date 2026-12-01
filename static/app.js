@@ -71,7 +71,7 @@ function group(data) {
 }
 
 // --- rendering -------------------------------------------------------------
-const flyer = $("#flyer"), windows = $("#windows");
+const flyer = $("#flyer"), windows = $("#windows"), proof = $("#proof");
 
 function drawWindows(groups, flood, state) {
   windows.innerHTML = "";
@@ -83,12 +83,13 @@ function drawWindows(groups, flood, state) {
     const pending = k === "flood" && flood && flood.status === "pending";
     const unknown = k === "flood" && flood && !pending && !["inside_sfha", "outside_sfha"].includes(flood.status);
     const lit = recs.length > 0;
+    const quietCase = lit && isQuiet(k, recs);
     const b = document.createElement(lit || unknown ? "button" : "span");
-    b.className = "win" + (L.round ? " round" : "") + (lit ? " lit" : "") + (unknown && !lit ? " unknown" : "") + (pending ? " pending" : "");
+    b.className = "win" + (L.round ? " round" : "") + (lit ? " lit" : "") + (quietCase ? " faded" : "") + (unknown && !lit ? " unknown" : "") + (pending ? " pending" : "");
     b.style.cssText = `left:${(x / 320) * 100}%;top:${(y / 300) * 100}%;width:${(w / 320) * 100}%;height:${(h / 300) * 100}%;--i:${lit ? i++ : 0}`;
     if (lit) {
       b.type = "button";
-      b.setAttribute("aria-label", `${L.kind}: ${recs.length} record${recs.length > 1 ? "s" : ""}. Open details`);
+      b.setAttribute("aria-label", `${L.kind}: ${recs.length} record${recs.length > 1 ? "s" : ""}${quietCase ? ", all closed" : ""}. Open details`);
       b.innerHTML = '<svg class="ghost" viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>' + (recs.length > 1 ? `<span class="n">${recs.length > 99 ? "99+" : recs.length}</span>` : "");
       b.onclick = () => openSheet(k, recs);
     } else if (unknown) {
@@ -111,19 +112,33 @@ function drawWindows(groups, flood, state) {
   }
 }
 
+// EPA's tank status in plain words ("Unkown" is EPA's own spelling).
+function tankStatus(r) {
+  if (r.open) return "Open case";
+  if (/no further action/i.test(r.status || "")) return "Closed: no further action";
+  return "Status unknown";
+}
+
+// A faint ghost: every leaking-tank case here is closed, or every Superfund site was taken off the list.
+function isQuiet(k, recs) {
+  if (k === "ust") return !recs.some((r) => r.open);
+  if (k === "superfund") return recs.every((r) => /deleted/i.test(r.status || ""));
+  return false;
+}
+
 function residentItem(k, recs) {
   const L = LAYERS[k], r = recs[0];
   const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (r.name || r.area_name || "High radon potential area") : (r.name || r.label || L.kind);
   const bits = [];
   if (k === "ust") {
-    const statusText = r.open ? "open case" : r.status === "Unkown" ? "Unknown" : (r.status && r.status !== "Open" ? r.status : "closed");
-    bits.push(statusText);
+    bits.push(tankStatus(r));
   }
-  if (k !== "ust" && year(r.reported)) bits.push("Since " + year(r.reported));
+  if (k === "superfund" && /deleted/i.test(r.status || "")) bits.push("Taken off the list");
+  if (k !== "ust" && year(r.reported)) bits.push((k === "superfund" ? "Listed " : "Since ") + year(r.reported));
   if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
   if (recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
   const li = document.createElement("li");
-  li.className = "resident";
+  li.className = "resident" + (isQuiet(k, recs) ? " faded" : "");
   li.innerHTML = `<button type="button"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg><span><span class="kind">${esc(L.kind)}</span><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span></span><span class="more" aria-hidden="true">›</span></button>`;
   li.querySelector("button").onclick = () => openSheet(k, recs);
   return li;
@@ -144,6 +159,8 @@ function render(data, where, keepMotion) {
   if (data.query && data.query.geocoder === "osm") $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">Address located with OpenStreetMap (© OpenStreetMap contributors)</span>');
   drawWindows(groups, data.flood, "done");
   $("#fence").style.display = groups.cemetery ? "" : "none";
+  $("#ghost-key").hidden = !(groups.ust || groups.superfund);
+  flyer.after(proof);
   const list = $("#residents");
   list.innerHTML = "";
   for (const k of Object.keys(LAYERS)) if (groups[k] && !LAYERS[k].neighbour) list.append(residentItem(k, groups[k]));
@@ -199,7 +216,7 @@ function openSheet(k, recs, floodUnknown) {
       const name = k === "flood" ? "FEMA zone " + (r.zone || "") : r.name || L.kind;
       const bits = [];
       if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
-      if (k === "ust") bits.push(r.open ? "open case" : r.status === "Unkown" ? "Unknown" : (r.status && r.status !== "Open" ? r.status : "closed"));
+      if (k === "ust") bits.push(tankStatus(r));
       else if (r.status) bits.push(r.status);
       if (r.substance) bits.push(r.substance);
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : "since ") + year(r.reported));
@@ -253,7 +270,9 @@ async function lookup(params, where, push) {
   drawWindows({}, null, "loading");
   $("#residents").innerHTML = ""; $("#neighbours").innerHTML = ""; $("#quiet").hidden = true; $("#fence").style.display = "none";
   if (push) history.pushState(params, "", "?" + new URLSearchParams(params));
-  if (push && flyer.getBoundingClientRect().top > innerHeight * 0.55)
+  $("#ghost-key").hidden = true;
+  flyer.after(proof);
+  if ((push || innerWidth < 720) && flyer.getBoundingClientRect().top > innerHeight * 0.55)
     flyer.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   try {
     const res = await fetch("/api/haunts?" + new URLSearchParams({ ...params, flood: "later" }), { signal: ctl.signal });
@@ -261,6 +280,8 @@ async function lookup(params, where, push) {
     if (!res.ok || data.error) throw Object.assign(new Error(data.error || "internal_error"), { slug: String(data.error || "").replace(/\s+/g, "_") });
     const used = data.query && (data.query.address_used || data.query.matched_address);
     render(data, params.label || used || where);
+    // On a phone, bring the house into view once it is drawn (a shared link or reload starts at the top).
+    if (innerWidth < 720 && flyer.getBoundingClientRect().top > innerHeight * 0.4) flyer.scrollIntoView({ block: "start" });
     if (data.flood && data.flood.status === "pending" && data.query) askFlood(data.query.lat, data.query.lon, ctl);
   } catch (e) {
     if (e.name === "AbortError") return;
@@ -295,6 +316,8 @@ function showIdle() {
   $("#where").textContent = ""; $("#count").textContent = "";
   drawWindows({}, null, "idle");
   $("#fence").style.display = "none";
+  $("#ghost-key").hidden = true;
+  $("#key").before(proof);
 }
 window.addEventListener("popstate", fromUrl);
 

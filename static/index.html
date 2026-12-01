@@ -54,19 +54,23 @@
         <div class="house-art">
         <svg viewBox="0 0 320 300" role="img" aria-labelledby="house-title">
           <title id="house-title">The house, with one window per kind of public record</title>
+          <rect class="sky" x="0" y="0" width="320" height="300"/>
+          <g class="moon"><circle cx="58" cy="54" r="17" fill="#f1ecdf"/><circle cx="66" cy="48" r="15" class="sky-fill"/></g>
+          <rect class="yard" x="0" y="270" width="320" height="30"/>
           <rect x="248" y="34" width="22" height="46" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
           <path d="M28 128 160 30l132 98" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3" stroke-linejoin="round"/>
           <rect x="44" y="120" width="232" height="150" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
-          <path d="M20 270h280" stroke="#1c1a17" stroke-width="3"/>
+          <path d="M0 270h320" stroke="#fdfcf9" stroke-width="3"/>
           <rect x="140" y="200" width="40" height="70" fill="#1c1a17"/>
           <circle cx="172" cy="236" r="2.5" fill="#fdfcf9"/>
           <g class="fence" id="fence" style="display:none">
-            <path d="M286 270v-26m10 26v-26m10 26v-26M282 252h28" stroke="#1c1a17" stroke-width="2"/>
+            <path d="M286 270v-26m10 26v-26m10 26v-26M282 252h28" stroke="#fdfcf9" stroke-width="2"/>
           </g>
         </svg>
         <div class="windows" id="windows"></div>
         </div>
         <figcaption class="idle-note">Each window is one kind of public record. Type an address and see which ones light up.</figcaption>
+        <p class="ghost-key" id="ghost-key" hidden><span class="key-ghost"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>a case still open</span><span class="key-ghost faded"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>every case closed or taken off the list</span></p>
       </figure>
 
       <div class="roster">
@@ -78,6 +82,14 @@
           <ul class="nearest" id="nearest"></ul>
         </div>
         <ul class="neighbours" id="neighbours"></ul>
+        <div class="key" id="key">
+          <h2 class="roster-title">Who lives where</h2>
+          <ul class="key-list">
+            <li><span class="key-win round"></span><span><b>Attic</b> Superfund site, inside its boundary or within 1 mile</span></li>
+            <li><span class="key-win"></span><span><b>Upstairs</b> leaking fuel tank, old military land, orphaned oil or gas well</span></li>
+            <li><span class="key-win"></span><span><b>Downstairs</b> FEMA flood zone, high radon geology</span></li>
+          </ul>
+        </div>
       </div>
     </div>
 
