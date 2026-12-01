@@ -29,7 +29,7 @@ make fetch     # ~10 GB into data/raw/: EPA, USACE, USGS ArcGIS layers + the NAD
 make data      # data/haunts.db (SQLite R*Tree), data/sources.json
 make sample    # data/sample_homes.csv (needs 7z: the NAD zip is Deflate64)
 make numbers   # data/numbers.json
-make test      # 47 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
+make test      # 53 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
 make serve     # http://localhost:8080
 ```
 
@@ -37,7 +37,7 @@ The government layers change over time, so a fresh fetch can move the number sli
 
 ## How it works
 
-- `server/server.py`: Python standard library HTTP server, no framework. `/api/haunts` geocodes the address with the US Census geocoder, then `server/lookup.py` queries a read-only SQLite database with R*Tree indexes (bounding box first, then exact haversine distance or point-in-polygon).
+- `server/server.py`: Python standard library HTTP server, no framework. `/api/haunts` geocodes the address with the US Census geocoder (OpenStreetMap Nominatim as a labelled fallback for the real addresses Census's street ranges miss), then `server/lookup.py` queries a read-only SQLite database with R*Tree indexes (bounding box first, then exact haversine distance or point-in-polygon).
 - `/api/flood` asks FEMA's National Flood Hazard Layer for the point, read through Esri Living Atlas' copy because FEMA's own server refuses our host. The page shows the other records at once and fills in the flood window when the map answers.
 - `static/`: one HTML page, one CSS file, vanilla JS. Every statistic on the site is read from `/api/numbers`; `scripts/check_honesty.py` fails the build if a page hard-codes a percentage or uses alarm words.
 - `mcp/haunts_mcp.py`: a stdio MCP server (tools `haunts_lookup`, `dataset_sources`) so Kiro agents can query the same database; registered in `.kiro/settings/mcp.json`.

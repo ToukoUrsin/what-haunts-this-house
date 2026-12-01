@@ -16,7 +16,7 @@
 </header>
 <main class="doc">
   <h1>How we check</h1>
-  <p>You type a US address. The US Census geocoder turns it into a point. We then look for public records of six kinds around that point, each within a fixed distance, and FEMA's flood map at the point itself. Nothing is estimated or predicted: every ghost is a row in a public dataset, and each one links to its official record.</p>
+  <p>You type a US address. The US Census geocoder turns it into a point; when Census can't place it, OpenStreetMap's Nominatim tries once, and the address line then says so. We then look for public records of six kinds around that point, each within a fixed distance, and FEMA's flood map at the point itself. Nothing is estimated or predicted: every ghost is a row in a public dataset, and each one links to its official record.</p>
   <p><b>Distance is not exposure.</b> A record nearby does not mean the home is affected. The absence of a record does not mean it is clear. Use this to know what to ask.</p>
 
   <h2>The rules</h2>
@@ -48,7 +48,7 @@
     <li>The radon map is geology at state-map scale from 1993. It says where to test first, not what a home measures.</li>
     <li>The sample is street addresses from the US DOT National Address Database. Not every state contributes to it, and most addresses have no type, so we keep every address except ones whose type names a non-home use (commercial, industrial, school, government, vacant land and the like). Some businesses remain in the sample.</li>
     <li>Brownfields, dry cleaners and state-only lists are not included yet.</li>
-    <li>Addresses you type go to the US Census geocoder and are not stored by us.</li>
+    <li>Addresses you type go to the US Census geocoder (and, if it finds nothing, to OpenStreetMap's Nominatim) and are not stored by us.</li>
   </ul>
 
   <h2>Who made this</h2>

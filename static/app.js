@@ -245,6 +245,7 @@ async function lookup(params, where, push) {
   } catch (e) {
     if (e.name === "AbortError") return;
     showIdle();
+    form.scrollIntoView({ block: "start" });
     showError(MESSAGES[e.slug] || (e instanceof TypeError ? MESSAGES.network : "Something went wrong on our end. Try again, or open one of the sample places below."));
     input.focus();
   } finally {

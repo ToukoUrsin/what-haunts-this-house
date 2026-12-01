@@ -2,10 +2,15 @@
 geocode.py — US Census Geocoder wrapper.
 
 Calls the Census onelineaddress endpoint with benchmark Public_AR_Current.
-Timeout: 8 seconds.
+The Census geocoder interpolates along street ranges and misses some real
+addresses; when it finds nothing (or is down) we ask OpenStreetMap's Nominatim
+once, limited to the US and to house- or street-level results, at most one
+request per second as its usage policy asks.
 """
 
 import json
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,6 +21,12 @@ GEOCODER_URL = (
 )
 BENCHMARK = "Public_AR_Current"
 TIMEOUT_S = 8
+NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_UA = "what-haunts-this-house/1.0 (+https://github.com/ToukoUrsin/what-haunts-this-house)"
+NOMINATIM_TIMEOUT_S = 5
+OSM_SUFFIX = " · © OpenStreetMap contributors"
+_osm_lock = threading.Lock()
+_osm_last = [0.0]
 
 
 class GeocoderResult(NamedTuple):
@@ -34,7 +45,43 @@ class GeocoderUnavailable(Exception):
     pass
 
 
+def _osm(address: str) -> GeocoderResult | None:
+    """House- or street-level US match from Nominatim, or None."""
+    params = urllib.parse.urlencode({"q": address, "format": "jsonv2", "countrycodes": "us", "limit": 1, "addressdetails": 1})
+    req = urllib.request.Request(f"{NOMINATIM_URL}?{params}", headers={"User-Agent": NOMINATIM_UA})
+    with _osm_lock:
+        wait = 1.0 - (time.monotonic() - _osm_last[0])
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            with urllib.request.urlopen(req, timeout=NOMINATIM_TIMEOUT_S) as resp:
+                rows = json.loads(resp.read().decode("utf-8"))
+        finally:
+            _osm_last[0] = time.monotonic()
+    if not rows or int(rows[0].get("place_rank", 0)) < 26:
+        return None
+    r, a = rows[0], rows[0].get("address", {})
+    street = " ".join(x for x in (a.get("house_number"), a.get("road")) if x)
+    town = a.get("city") or a.get("town") or a.get("village") or a.get("hamlet") or a.get("county") or ""
+    label = ", ".join(x for x in (street, town, " ".join(x for x in (a.get("state"), a.get("postcode")) if x)) if x)
+    return GeocoderResult(lat=float(r["lat"]), lon=float(r["lon"]), matched_address=(label or r.get("display_name", address)) + OSM_SUFFIX)
+
+
 def geocode(address: str) -> GeocoderResult:
+    """Census first, OpenStreetMap when Census has no match or is down."""
+    try:
+        return _census(address)
+    except (AddressNotFound, GeocoderUnavailable) as census_exc:
+        try:
+            hit = _osm(address)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError):
+            hit = None
+        if hit:
+            return hit
+        raise census_exc
+
+
+def _census(address: str) -> GeocoderResult:
     """
     Geocode a US address string.
 
