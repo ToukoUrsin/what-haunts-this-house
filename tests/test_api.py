@@ -147,6 +147,16 @@ class TestHealthz(TestServer):
 
 
 class TestHauntsErrors(TestServer):
+    def test_built_page_serves(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self._port, timeout=10)
+        conn.request("GET", "/built")
+        resp = conn.getresponse()
+        body = resp.read().decode("utf-8")
+        conn.close()
+        self.assertEqual(resp.status, 200)
+        self.assertIn("How it was built", body)
+        self.assertIn("Honesty gate", body)
+
     def test_static_path_traversal_is_404(self):
         for path in ("/static/../server/server.py", "/static/%2e%2e/server/server.py", "/static/..%2fdata/numbers.json"):
             conn = http.client.HTTPConnection("127.0.0.1", self._port, timeout=10)

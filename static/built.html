@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How it was built · What Haunts This House</title>
+<meta name="theme-color" content="#fdfcf9">
+<link rel="preload" href="/static/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/ghost.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="sign">
+  <a class="sign-board" href="/" aria-label="What Haunts This House, home"><span class="sign-title">What haunts<br>this house</span></a>
+  <p class="sign-rider">What the listing leaves out</p>
+</header>
+<main class="doc">
+  <h1>How it was built</h1>
+  <p>Built by Touko Ursin with AI agents: Kiro (Kiro CLI, free tier) and Claude (Claude Code). This page is generated from the repository's <a href="https://github.com/ToukoUrsin/what-haunts-this-house/tree/main/.kiro"><code>.kiro</code></a> folder and README by <code>scripts/build_built_page.py</code>, so it shows what is in the repo.</p>
+  <h2>The spec</h2>
+  <p>Kiro turned a one-page brief into a spec: 7 user stories with 29 acceptance criteria in EARS notation, a design, and a task list (22 tasks done, 16 open).</p>
+  <table class="rules"><tbody><tr><td><a href="https://github.com/ToukoUrsin/what-haunts-this-house/blob/main/.kiro/specs/what-haunts-this-house/requirements.md"><code>requirements.md</code></a></td><td>109 lines</td></tr><tr><td><a href="https://github.com/ToukoUrsin/what-haunts-this-house/blob/main/.kiro/specs/what-haunts-this-house/design.md"><code>design.md</code></a></td><td>227 lines</td></tr><tr><td><a href="https://github.com/ToukoUrsin/what-haunts-this-house/blob/main/.kiro/specs/what-haunts-this-house/tasks.md"><code>tasks.md</code></a></td><td>72 lines</td></tr></tbody></table>
+  <p class="meta">First story: **As a** prospective home buyer or renter, **I want to** type a US address and see nearby public hazard records, **so that** I can learn what is in the ground near a home before committing to it.</p>
+  <h2>Hooks</h2>
+  <table class="rules"><thead><tr><th>Hook</th><th>When</th><th>What it does</th></tr></thead><tbody><tr><td><b>Honesty gate</b></td><td>Stop</td><td>When the agent finishes a turn, fail loudly if any page or README hard-codes a statistic instead of reading numbers.json, or uses an alarm word the honesty steering bans. <span class="meta">(runs a command)</span></td></tr><tr><td><b>Regenerate numbers.json</b></td><td>PostFileSave <code>^scripts/build_(db|numbers)\.py$</code></td><td>When the index builder or numbers script changes, rebuild numbers.json so no page can show a stale number. <span class="meta">(runs a command)</span></td></tr><tr><td><b>Keep design and tasks in sync</b></td><td>PostFileSave <code>\.kiro/specs/.*/requirements\.md$</code></td><td>When requirements.md changes, ask the agent to update design.md and tasks.md so the three spec files never disagree. <span class="meta">(asks the agent)</span></td></tr><tr><td><b>Property tests on save</b></td><td>PostFileSave <code>^(server|scripts)/.*\.py$</code></td><td>Run the Hypothesis property tests whenever lookup or server code changes, so a broken distance rule never survives a save. <span class="meta">(runs a command)</span></td></tr></tbody></table>
+  <h2>Steering</h2>
+  <table class="rules"><thead><tr><th>File</th><th>About</th><th>Included</th></tr></thead><tbody><tr><td><code>honesty.md</code></td><td>Honesty and Plain-Language Rules</td><td>always</td></tr><tr><td><code>product.md</code></td><td>Product — What Haunts This House</td><td>always</td></tr><tr><td><code>structure.md</code></td><td>Project Structure</td><td>always</td></tr><tr><td><code>tech.md</code></td><td>Tech Stack</td><td>always</td></tr></tbody></table>
+  <h2>Custom agents</h2>
+  <table class="rules"><tbody><tr><td><code>data-scout</code></td><td>Finds and checks public US federal datasets for a hazard layer: licence, update date, row count, coordinates, and a stable source URL per record. <span class="meta">Tools: read, shell, web, web_fetch, write, @haunts</span></td></tr><tr><td><code>plain-words</code></td><td>Copy reviewer: rewrites user-facing text so a tired home buyer understands it in one read, and enforces the honesty steering (proximity, never contamination; every claim sourced). <span class="meta">Tools: read, write</span></td></tr></tbody></table>
+  <h2>MCP</h2>
+  <p>An MCP server over the same database the site uses: <code>haunts</code> (<code>python3 mcp/haunts_mcp.py</code>), with tools <code>dataset_sources</code>, <code>haunts_lookup</code>. Kiro agents call it to look up an address or check a dataset's source.</p>
+  <h2>Tests</h2>
+  <p>54 tests, 13 of them Hypothesis property tests of the distance and polygon rules.</p>
+  <h2>Who did what</h2>
+  <ul><li><b>Kiro</b> (Kiro CLI, free tier) wrote the spec in <a href="https://github.com/ToukoUrsin/what-haunts-this-house/tree/main/.kiro/specs/what-haunts-this-house">.kiro/specs</a> from a one-page brief, the steering files (<a href="https://github.com/ToukoUrsin/what-haunts-this-house/tree/main/.kiro/steering">.kiro/steering</a>), the four hooks (<a href="https://github.com/ToukoUrsin/what-haunts-this-house/tree/main/.kiro/hooks">.kiro/hooks</a>: honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed), two custom agents (<a href="https://github.com/ToukoUrsin/what-haunts-this-house/tree/main/.kiro/agents">.kiro/agents</a>: <code>plain-words</code> reviewed all user-facing copy, <code>data-scout</code> checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests.</li><li><b>Claude</b> (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the deployment and this README.</li></ul>
+</main>
+<footer class="foot"><a href="/">Check an address</a><span>Built by Touko Ursin with Kiro and Claude.</span></footer>
+</body>
+</html>

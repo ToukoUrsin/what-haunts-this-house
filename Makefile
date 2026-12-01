@@ -8,7 +8,7 @@ SAMPLE := data/sample_homes.csv
 NUMBERS := data/numbers.json
 PORT   ?= 8080
 
-.PHONY: fetch data sample numbers test serve check-honesty
+.PHONY: fetch data sample numbers test serve check-honesty built
 
 ## Fetch every public layer into data/raw/ (about 10 GB with the address database)
 fetch:
@@ -33,6 +33,10 @@ numbers: $(DB) $(SAMPLE)
 ## Quick numbers (first 200 homes only)
 numbers-quick: $(DB) $(SAMPLE)
 	$(PYTHON) scripts/build_numbers.py --quick
+
+## static/built.html from .kiro/ and README (How it was built page)
+built:
+	$(PYTHON) scripts/build_built_page.py
 
 ## Run test suite
 test:

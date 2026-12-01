@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Build static/built.html ("How it was built") from the repo's .kiro folder and README.
+
+Everything on the page is read from files, so it cannot drift from what is in the repo:
+spec files, hooks, steering, custom agents, the MCP server's tools, the test counts and
+the README's "Built with Kiro" section.  Run: python3 scripts/build_built_page.py
+"""
+import html
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+KIRO = ROOT / ".kiro"
+OUT = ROOT / "static" / "built.html"
+REPO = "https://github.com/ToukoUrsin/what-haunts-this-house"
+e = html.escape
+
+
+def md_inline(s):
+    s = e(s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="{REPO}/tree/main/{m.group(2)}">{m.group(1)}</a>' if not m.group(2).startswith("http") else f'<a href="{m.group(2)}">{m.group(1)}</a>', s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
+    s = re.sub(r"\x60([^\x60]+)\x60", r"<code>\1</code>", s)
+    return s
+
+
+def spec():
+    rows, d = [], KIRO / "specs" / "what-haunts-this-house"
+    req = (d / "requirements.md").read_text()
+    tasks = (d / "tasks.md").read_text()
+    n_ac = len(re.findall(r"^\d+\. \*\*\[", req, re.M))
+    n_us = len(re.findall(r"^## US-\d+", req, re.M))
+    done = len(re.findall(r"^\s*- \[x\]", tasks, re.M | re.I))
+    todo = len(re.findall(r"^\s*- \[ \]", tasks, re.M))
+    for f in ("requirements.md", "design.md", "tasks.md"):
+        n = len((d / f).read_text().splitlines())
+        rows.append(f'<tr><td><a href="{REPO}/blob/main/.kiro/specs/what-haunts-this-house/{f}"><code>{f}</code></a></td><td>{n} lines</td></tr>')
+    first = re.search(r"^## (US-1[^\n]*)\n+(.*?)\n### ", req, re.M | re.S)
+    story = " ".join(first.group(2).split()) if first else ""
+    return n_us, n_ac, done, todo, "".join(rows), story
+
+
+def hooks():
+    out = []
+    for p in sorted((KIRO / "hooks").glob("*.json")):
+        for h in json.loads(p.read_text()).get("hooks", []):
+            when = h.get("trigger", "")
+            if h.get("matcher"):
+                when += f' <code>{e(h["matcher"])}</code>'
+            act = h.get("action", {})
+            kind = "runs a command" if act.get("type") == "command" else "asks the agent"
+            out.append(f'<tr><td><b>{e(h.get("name", p.stem))}</b></td><td>{when}</td><td>{e(h.get("description", ""))} <span class="meta">({kind})</span></td></tr>')
+    return "".join(out)
+
+
+def steering():
+    out = []
+    for p in sorted((KIRO / "steering").glob("*.md")):
+        t = p.read_text()
+        inc = re.search(r"^inclusion:\s*(\w+)", t, re.M)
+        h1 = re.search(r"^# (.+)$", t, re.M)
+        out.append(f'<tr><td><code>{p.name}</code></td><td>{e(h1.group(1) if h1 else "")}</td><td>{e(inc.group(1) if inc else "")}</td></tr>')
+    return "".join(out)
+
+
+def agents():
+    out = []
+    for p in sorted((KIRO / "agents").glob("*.json")):
+        a = json.loads(p.read_text())
+        tools = ", ".join(a.get("tools", []))
+        out.append(f'<tr><td><code>{e(a.get("name", p.stem))}</code></td><td>{e(a.get("description", ""))} <span class="meta">Tools: {e(tools)}</span></td></tr>')
+    return "".join(out)
+
+
+def mcp():
+    cfg = json.loads((KIRO / "settings" / "mcp.json").read_text()).get("mcpServers", {})
+    src = (ROOT / "mcp" / "haunts_mcp.py").read_text()
+    tools = sorted(set(re.findall(r'"name":\s*"((?:haunts|dataset)_\w+)"', src)))
+    servers = ", ".join(f'<code>{e(k)}</code> (<code>{e(v.get("command", ""))} {e(" ".join(v.get("args", [])))}</code>)' for k, v in cfg.items())
+    return servers, ", ".join(f"<code>{e(t)}</code>" for t in tools)
+
+
+def tests():
+    src = "".join(p.read_text() for p in (ROOT / "tests").glob("test_*.py"))
+    return len(re.findall(r"^\s*def test_", src, re.M)), len(re.findall(r"^\s*@given\(", src, re.M))
+
+
+def who():
+    t = (ROOT / "README.md").read_text()
+    sec = t.split("## Built with Kiro", 1)[1] if "## Built with Kiro" in t else ""
+    items = [l[2:].strip() for l in sec.splitlines() if l.startswith("- **")]
+    return "".join(f"<li>{md_inline(i)}</li>" for i in items)
+
+
+def main():
+    n_us, n_ac, done, todo, spec_rows, story = spec()
+    servers, mcp_tools = mcp()
+    n_tests, n_pbt = tests()
+    page = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How it was built · What Haunts This House</title>
+<meta name="theme-color" content="#fdfcf9">
+<link rel="preload" href="/static/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/ghost.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="sign">
+  <a class="sign-board" href="/" aria-label="What Haunts This House, home"><span class="sign-title">What haunts<br>this house</span></a>
+  <p class="sign-rider">What the listing leaves out</p>
+</header>
+<main class="doc">
+  <h1>How it was built</h1>
+  <p>Built by Touko Ursin with AI agents: Kiro (Kiro CLI, free tier) and Claude (Claude Code). This page is generated from the repository's <a href="{REPO}/tree/main/.kiro"><code>.kiro</code></a> folder and README by <code>scripts/build_built_page.py</code>, so it shows what is in the repo.</p>
+  <h2>The spec</h2>
+  <p>Kiro turned a one-page brief into a spec: {n_us} user stories with {n_ac} acceptance criteria in EARS notation, a design, and a task list ({done} tasks done, {todo} open).</p>
+  <table class="rules"><tbody>{spec_rows}</tbody></table>
+  <p class="meta">First story: {e(story)}</p>
+  <h2>Hooks</h2>
+  <table class="rules"><thead><tr><th>Hook</th><th>When</th><th>What it does</th></tr></thead><tbody>{hooks()}</tbody></table>
+  <h2>Steering</h2>
+  <table class="rules"><thead><tr><th>File</th><th>About</th><th>Included</th></tr></thead><tbody>{steering()}</tbody></table>
+  <h2>Custom agents</h2>
+  <table class="rules"><tbody>{agents()}</tbody></table>
+  <h2>MCP</h2>
+  <p>An MCP server over the same database the site uses: {servers}, with tools {mcp_tools}. Kiro agents call it to look up an address or check a dataset's source.</p>
+  <h2>Tests</h2>
+  <p>{n_tests} tests, {n_pbt} of them Hypothesis property tests of the distance and polygon rules.</p>
+  <h2>Who did what</h2>
+  <ul>{who()}</ul>
+</main>
+<footer class="foot"><a href="/">Check an address</a><span>Built by Touko Ursin with Kiro and Claude.</span></footer>
+</body>
+</html>
+"""
+    OUT.write_text(page)
+    print(f"wrote {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -4,6 +4,7 @@ server.py — stdlib ThreadingHTTPServer for What Haunts This House.
 Routes:
   GET /                   → static/index.html
   GET /methods            → static/methods.html
+  GET /built              → static/built.html (scripts/build_built_page.py)
   GET /static/*           → static/ files
   GET /api/haunts         → JSON hazard result
   GET /api/numbers        → data/numbers.json
@@ -121,6 +122,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._serve_file(STATIC_DIR / "index.html")
             elif path == "/methods":
                 self._serve_file(STATIC_DIR / "methods.html")
+            elif path == "/built":
+                self._serve_file(STATIC_DIR / "built.html")
             elif path.startswith("/static/"):
                 rel = path[len("/static/"):]
                 self._serve_file(STATIC_DIR / rel)
