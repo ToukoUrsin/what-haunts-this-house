@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-01T21:51:48.020590+00:00",
-  "git_commit": "291e8c9",
+  "generated_at": "2026-12-01T22:15:53.346176+00:00",
+  "git_commit": "f9b0f40",
   "ust_release_count": 481923,
   "npl_site_count": 1840,
   "npl_polygon_count": 1235,
@@ -50,7 +50,7 @@
   },
   "headline": {
     "value": "38%",
-    "sentence": "of 2,000 randomly drawn US street addresses (46 states and territories) are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record. A Superfund-only check finds 2%. Listing pages show none."
+    "sentence": "of 2,000 random US street addresses are within our distance of a leaking fuel tank, Superfund site, old military site or orphaned well record. 9% are near a leaking tank case that is still open. A Superfund-only check finds 2%. Listing pages have no section for any of these."
   },
   "sample": {
     "scope": "addresses",

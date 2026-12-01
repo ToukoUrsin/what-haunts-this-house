@@ -18,7 +18,7 @@ Type a US address and see the public hazard records near it that a home listing 
 
 6.8% of sample addresses have two or more of the four kinds, and 8.6% (7.4 to 9.9) are within 1,500 ft of a leaking tank case that is still open. All of these values are in [data/numbers.json](data/numbers.json), with the commit they were measured on (`git_commit`). `make numbers` takes about 20 seconds once the data is built.
 
-The sample: 2,000 addresses drawn with reservoir sampling (seed 20261201) from the US DOT National Address Database, release 24 (99,226,272 rows), leaving out addresses whose type names a non-home use (commercial, industrial, school, government, vacant land and the like). Most NAD addresses have no type, so some businesses remain. Not every state contributes to the NAD; the sample covers 46 states and territories. Only coordinates are kept and the sample file is not published.
+The sample: 2,000 addresses drawn with reservoir sampling (seed 20261201) from the US DOT National Address Database, release 24 (99,226,272 rows), leaving out addresses whose type names a non-home use (commercial, industrial, school, government, vacant land and the like). Most NAD addresses have no type, so some businesses remain. Not every state contributes to the NAD; the sample covers 46 states and territories. Only coordinates and the state are kept; that file is published as [data/sample_homes.csv](data/sample_homes.csv), so `make check-live` can rerun the count against the live site without the 10 GB fetch.
 
 The baseline: Redfin and Realtor.com listing pages show First Street climate risk (flood, fire, heat, wind, air quality); Zillow removed those scores in December 2025. None of them describes a listing section for these four kinds of record. Sources are on the methods page.
 
@@ -29,8 +29,9 @@ make fetch     # ~10 GB into data/raw/: EPA, USACE, USGS ArcGIS layers + the NAD
 make data      # data/haunts.db (SQLite R*Tree), data/sources.json
 make sample    # data/sample_homes.csv (needs 7z: the NAD zip is Deflate64)
 make numbers   # data/numbers.json
-make test      # 57 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
+make test      # 96 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
 make serve     # http://localhost:8080
+make check-live  # check the live site's numbers against the same sample (no 10 GB fetch needed)
 ```
 
 The government layers change over time, so a fresh fetch can move the number slightly.
@@ -71,7 +72,7 @@ Nothing is synthetic. Fetch dates and per-layer counts are in [data/sources.json
 
 Built by Touko Ursin with AI agents (Claude) and Kiro, during Kiroween 2026.
 
-- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed; Kiro's own logs show 8 spec-sync runs and 7 honesty-gate runs, exported to [.kiro/hook-runs.jsonl](.kiro/hook-runs.jsonl)), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests. After two outside reviews, Kiro also updated the spec and added the address check, the OpenStreetMap house-number guard, open and closed tank cases, the link labels and the fixes to its own honesty hook.
-- **Claude** (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the last parts of the review fixes when Kiro's run stopped (markup in addresses, failing tests), the deployment and this README.
+- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed; Kiro's own logs show 9 spec-sync runs and 9 honesty-gate runs, exported to [.kiro/hook-runs.jsonl](.kiro/hook-runs.jsonl); the save and numbers hooks have no recorded runs from the CLI), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests. After two outside reviews, Kiro also updated the spec and added the address check, the OpenStreetMap house-number guard, open and closed tank cases, the link labels and the fixes to its own honesty hook. In a third run it made its hooks fail for real, put plain words on old military records and nameless sites, filled the empty state for all six kinds, let a new search cancel the running one, stopped shared links from showing made-up place names, cached the flood lookup with one retry, rewrote the headline around open tank cases and added `make check-live`.
+- **Claude** (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the last parts of the review fixes when Kiro's run stopped (markup in addresses, failing tests), the house that wears its records (later night, cracks and fog as more kinds turn up), the deployment and this README.
 
 MIT licensed.

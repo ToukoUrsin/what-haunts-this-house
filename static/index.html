@@ -57,10 +57,16 @@
           <rect class="sky" x="0" y="0" width="320" height="300"/>
           <g class="moon"><circle cx="58" cy="54" r="17" fill="#f1ecdf"/><circle cx="66" cy="48" r="15" class="sky-fill"/></g>
           <rect class="yard" x="0" y="270" width="320" height="30"/>
-          <rect x="248" y="34" width="22" height="46" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
+          <rect class="chimney" x="248" y="34" width="22" height="46" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
           <path d="M28 128 160 30l132 98" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3" stroke-linejoin="round"/>
           <rect x="44" y="120" width="232" height="150" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
           <path d="M0 270h320" stroke="#fdfcf9" stroke-width="3"/>
+          <!-- The house wears its records: each extra kind of record adds wear (CSS reveals these by how many windows are lit). -->
+          <g class="wear w1"><path d="M276 194l-8 6 5 6-9 8 4 7" fill="none" stroke="#1c1a17" stroke-width="2" stroke-linejoin="round"/></g>
+          <g class="wear w2"><path d="M63 102l15-11-1 10z" class="sky-fill"/><ellipse class="cloud" filter="url(#mist)" cx="62" cy="64" rx="38" ry="5"/></g>
+          <g class="wear w3"><path d="M44 214l7 5-3 7 8 6-2 5" fill="none" stroke="#1c1a17" stroke-width="2" stroke-linejoin="round"/></g>
+          <filter id="mist" filterUnits="userSpaceOnUse" x="-80" y="30" width="480" height="260"><feGaussianBlur stdDeviation="3.5"/></filter>
+          <g class="fog" filter="url(#mist)" aria-hidden="true"><ellipse cx="60" cy="266" rx="110" ry="7"/><ellipse cx="250" cy="270" rx="120" ry="6"/></g>
           <rect x="140" y="200" width="40" height="70" fill="#1c1a17"/>
           <circle cx="172" cy="236" r="2.5" fill="#fdfcf9"/>
           <g class="fence" id="fence" style="display:none">
@@ -70,7 +76,7 @@
         <div class="windows" id="windows"></div>
         </div>
         <figcaption class="idle-note">Each window is one kind of public record. Type an address and see which ones light up.</figcaption>
-        <p class="ghost-key" id="ghost-key" hidden><span class="key-ghost"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>a case still open</span><span class="key-ghost faded"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>every case closed or taken off the list</span></p>
+        <p class="ghost-key" id="ghost-key" hidden><span class="key-ghost faded"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>A faint ghost: the agency has closed every case in that window.</span></p>
       </figure>
 
       <div class="roster">

@@ -136,6 +136,15 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
     pct_hazard_incl_radon = share(any_hazard_incl_radon_count)
 
     headline_pct = f"{pct_hazard:.0f}%"
+    open_pct = f"{share(open_tank_count):.0f}"
+    superfund_pct = f"{share(hits['superfund']):.0f}"
+    headline_sentence = (
+        f"of {n:,} random US street addresses are within our distance of a leaking fuel tank, "
+        f"Superfund site, old military site or orphaned well record. "
+        f"{open_pct}% are near a leaking tank case that is still open. "
+        f"A Superfund-only check finds {superfund_pct}%. "
+        f"Listing pages have no section for any of these."
+    )
 
     return {
         "sample_size": n,
@@ -162,11 +171,7 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
         },
         "headline": {
             "value": headline_pct,
-            "sentence": (
-                f"of {n:,} randomly drawn US street addresses ({len(states)} states and territories) are within our distance of at least one "
-                "leaking fuel tank, Superfund site, old military site or orphaned well record. "
-                f"A Superfund-only check finds {share(hits['superfund']):.0f}%. Listing pages show none."
-            ),
+            "sentence": headline_sentence,
         },
     }
 

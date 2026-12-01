@@ -46,6 +46,10 @@ test:
 check-honesty:
 	$(PYTHON) scripts/check_honesty.py
 
+## Check live site numbers against data/sample_homes.csv (default: hk-kiroween.fly.dev)
+check-live:
+	$(PYTHON) scripts/check_live.py
+
 ## Serve locally
 serve: $(DB)
 	$(PYTHON) server/server.py --port $(PORT)

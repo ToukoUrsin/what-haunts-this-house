@@ -85,3 +85,19 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 - [x] **T47** Fix `honesty-gate.json`: remove the `|| true` so the gate exits non-zero when `scripts/check_honesty.py` finds a problem. *(no req — CI correctness)*
 - [x] **T48** Align FEMA timeout documentation: update `requirements.md`, `design.md`, `.kiro/steering/tech.md`, `.kiro/steering/honesty.md`, and `README.md` to state the actual timeout values (`FEMA_TIMEOUT_S` and `FLOOD_LATER_TIMEOUT_S`) and describe the two-call flood architecture. *(US-4, AC 18)*
 - [x] **T49** Sample places count: confirm `static/samples.json` has exactly five public-building entries. *(US-1, AC 6)*
+
+---
+
+## Phase 8 — Reviewer gap fixes (round 2)
+
+- [x] **T50** Fix hook exit codes: update `honesty-gate.json` and `tests-on-save.json` so a failing check or failing tests cause a non-zero hook exit (use `bash -c 'set -o pipefail; ...'` or drop the `tail` pipe). *(US-9, AC 37–38)*
+- [x] **T51** Junk record name normalisation: add `JUNK_NAMES` set and `cleanName()` to `static/app.js`; apply in the resident row, detail panel record list, and empty-state nearest list. *(US-10, AC 39)*
+- [x] **T52** FUDS plain-language status and quiet ghost: add `fudsStatus()` to `app.js` and extend `isQuiet()` for FUDS records all having `"Properties without projects"`. *(US-11, AC 40–41)*
+- [x] **T53** Full empty-state detail: for all six kinds show a specific answer (nearest name+distance or "none within 25 km", "not in a high radon area", FEMA answer). *(US-12, AC 42)*
+- [x] **T54** Keep Check button enabled: remove `go.disabled = on` and sample-button disabling from `setBusy()` in `app.js`. *(US-13, AC 43)*
+- [x] **T55** Shared link label validation: add `safeLabel()` in `app.js`, load sample labels from `samples.json`, validate before lookup and display. *(US-14, AC 44)*
+- [x] **T56** FEMA flood query deduplication: add `server/flood_cache.py` with TTL cache; wire `/api/haunts?flood=later` to seed the cache; wire `/api/flood` to wait on cache with one retry. *(US-15, AC 45–48)*
+  - Claude, after measuring: a cold Esri flood query took 35 s and a second query only queued behind it, so `/api/flood` now answers "pending" after 12 s while the one background query (40 s limit) keeps running, and the page asks up to 4 times instead of retrying the query.
+- [x] **T57** `build_numbers.py` headline sentence: replace the hand-composed sentence with a fully computed f-string including open-tank and Superfund-only percentages. *(US-16, AC 49)*
+- [x] **T58** `scripts/check_live.py`: implement live-site spot-check; add `make check-live` to `Makefile`; add one line to README Reproduce section. *(US-17, AC 50–52)*
+- [x] **T59** Add tests for T50–T58: hook-command exit-code tests, `cleanName` unit tests, `fudsStatus`/`isQuiet` unit tests (via test_api.py or a new file), flood-cache deduplication tests, `check_live.py` unit test against a mock server, headline-sentence format test.

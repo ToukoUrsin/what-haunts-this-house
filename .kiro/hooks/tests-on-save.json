@@ -8,7 +8,7 @@
       "matcher": "^(server|scripts)/.*\\.py$",
       "action": {
         "type": "command",
-        "command": "python3 -m pytest -q tests 2>&1 | tail -15"
+        "command": "bash -c 'set -o pipefail; PYTHONPATH=.deps python3 -m pytest -q -p no:cacheprovider tests 2>&1 | tail -15'"
       }
     }
   ]

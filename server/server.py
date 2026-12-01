@@ -34,8 +34,10 @@ if str(_SCRIPT_DIR) not in sys.path:
 
 from geocode import AddressNotFound, GeocoderUnavailable, geocode
 from fema import query_flood
+import flood_cache
 
-FLOOD_LATER_TIMEOUT_S = 12
+FLOOD_LATER_TIMEOUT_S = 12   # how long one /api/flood call waits
+FLOOD_QUERY_TIMEOUT_S = 40   # how long the one background query may take (cold Esri answers took 35 s)
 from lookup import find_haunts, Record, HauntLayer
 
 ROOT = _SCRIPT_DIR.parent
@@ -231,6 +233,8 @@ class Handler(BaseHTTPRequestHandler):
                 traceback.print_exc()
                 self._json(500, {"error": "internal_error"})
                 return
+            # Seed the FEMA cache so /api/flood can reuse this query (US-15, AC 45)
+            flood_cache.seed(lat, lon, lambda: query_flood(lat, lon, timeout=FLOOD_QUERY_TIMEOUT_S))
             self._json(200, {
                 "query": {"lat": haunt_result.lat, "lon": haunt_result.lon, "address_used": haunt_result.address_used, "geocoder": geocoder},
                 "haunts": [haunt_layer_to_dict(h) for h in haunt_result.haunts],
@@ -299,8 +303,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": "coordinates outside supported range"})
             return
         try:
-            f = query_flood(lat, lon, timeout=FLOOD_LATER_TIMEOUT_S)
-            self._json(200, {"status": f.status, "zone": f.zone, "source_url": f.source_url})
+            # Reuse in-flight query from /api/haunts?flood=later if available (US-15, AC 46-47)
+            # retry_fn provides both the fallback start and the one retry on timeout (AC 48)
+            f = flood_cache.get(lat, lon,
+                                timeout_s=FLOOD_LATER_TIMEOUT_S,
+                                retry_fn=lambda: query_flood(lat, lon, timeout=FLOOD_QUERY_TIMEOUT_S))
+            if f is None:
+                self._json(200, {"status": "pending", "zone": None, "source_url": ""})
+            else:
+                self._json(200, {"status": f.status, "zone": f.zone, "source_url": f.source_url})
         except Exception:
             self._json(200, {"status": "error", "zone": None, "source_url": ""})
 

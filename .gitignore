@@ -17,3 +17,4 @@ data/sample_*.meta.json
 .hypothesis/
 .impeccable/
 .deps/
+!data/sample_homes.csv

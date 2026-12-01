@@ -245,6 +245,146 @@ No address string input may cause a `500` response; malformed strings are caught
 
 ---
 
+## Hook exit codes *(US-9, AC 37–38)*
+
+Both hooks use `bash -c 'set -o pipefail; <command> | tail -N'` so the pipeline exit code is the check/test exit code, not `tail`'s. Alternatively the `tail` pipe is dropped entirely and the full output is returned. Either way, a non-zero exit from `scripts/check_honesty.py` or `pytest` causes the hook to report failure.
+
+---
+
+## Junk record name normalisation *(US-10, AC 39)*
+
+A set of known junk names is defined in `static/app.js` as `JUNK_NAMES` (a `Set` of lowercase strings). Before displaying any record name — in the resident row, the detail panel record list, and the empty-state nearest list — the front end passes it through `cleanName(raw)`:
+
+```js
+const JUNK_NAMES = new Set([
+  "property", "commercial property", "unknown", "no location aid",
+  "in dot row", "closed-lackof recent info", "n/a", "none", ""
+]);
+function cleanName(raw) {
+  if (!raw || JUNK_NAMES.has(String(raw).trim().toLowerCase()))
+    return "Unnamed site (the agency gave no name)";
+  return raw;
+}
+```
+
+The raw value is never rendered.
+
+---
+
+## FUDS "no cleanup needed" plain-language status *(US-11, AC 40–41)*
+
+`app.js` maps the FUDS status string to plain language:
+
+```js
+function fudsStatus(r) {
+  if (/properties without projects/i.test(r.status || ""))
+    return "No cleanup project needed (USACE)";
+  return r.status || "";
+}
+```
+
+`isQuiet()` is extended: a FUDS window whose every record has status `"Properties without projects"` is treated as quiet (faint ghost), the same rule as a closed tank window.
+
+---
+
+## Full empty-state detail *(US-12, AC 42)*
+
+When `empty` is `true`, the empty-state block shows one line per hazard kind, not just the point layers that happen to have a nearest record:
+
+| Kind | Display logic |
+|---|---|
+| UST / Superfund / FUDS / Wells | Nearest name + distance from `nearest[kind]`, or `"none within 25 km (16 mi)"` when null |
+| Radon | Always show `"not in a high radon area"` (radon is polygon-only; if the query returned no radon hit the address is outside all high zones) |
+| Flood | `"outside FEMA's flood area"` / `"inside FEMA's flood area"` / `"FEMA's map did not answer"` derived from `flood.status` |
+
+The `flood` and `radon` entries are added by `app.js` using data already in the response; no API change is needed.
+
+---
+
+## Check button stays enabled *(US-13, AC 43)*
+
+`setBusy(on)` in `app.js` no longer disables `go` or the sample buttons. The `lookup()` function already calls `inflight.abort()` at the top, so a new submit naturally cancels the previous request.
+
+---
+
+## Shared link label validation *(US-14, AC 44)*
+
+`fromUrl()` in `app.js` validates the `label` query parameter before using it:
+
+```js
+function safeLabel(label, lat, lon, sampleLabels) {
+  if (sampleLabels.has(label)) return label;
+  const la = parseFloat(lat).toFixed(4);
+  const lo = parseFloat(lon).toFixed(4);
+  return `Pinned spot, ${la}, ${lo}`;
+}
+```
+
+`sampleLabels` is the `Set` of labels loaded from `/static/samples.json`. The check runs before `lookup()` is called; the `label` sent to the API is also the validated value.
+
+---
+
+## FEMA flood query deduplication *(US-15, AC 45–48)*
+
+A new module `server/flood_cache.py` holds a thread-safe in-process cache:
+
+```python
+_cache: dict[tuple, CacheEntry]  # key = (round(lat,5), round(lon,5))
+
+class CacheEntry:
+    result: FloodResult | None
+    event: threading.Event       # set when result is ready
+    started_at: float            # time.monotonic()
+    TTL_S = 120
+```
+
+**`/api/haunts?flood=later`** — after returning the DB result, spawns a background thread that calls `query_flood` and stores the result in `_cache`. If an entry for those coordinates already exists and is not expired, it skips the spawn.
+
+**`/api/flood`** — looks up the cache entry. If one exists and is pending, waits on its `event` up to `FLOOD_LATER_TIMEOUT_S`. If the wait times out, makes one more direct `query_flood` call with a 3 s timeout before returning `"timeout"`. If no cache entry exists, starts a fresh query (stores it in cache first) and waits.
+
+The retry-on-timeout behaviour satisfies AC 48: one retry attempt before `"timeout"` is returned.
+
+---
+
+## `build_numbers.py` headline sentence *(US-16, AC 49)*
+
+The `headline.sentence` string is assembled entirely from computed values:
+
+```python
+sentence = (
+    f"of {n:,} random US street addresses are within our distance of a leaking fuel tank, "
+    f"Superfund site, old military site or orphaned well record. "
+    f"{share(open_tank_count):.0f}% are near a leaking tank case that is still open. "
+    f"A Superfund-only check finds {share(hits['superfund']):.0f}%. "
+    f"Listing pages have no section for any of these."
+)
+```
+
+No number is typed. The `headline.value` field (`"XX%"`) remains as before.
+
+---
+
+## Live-site spot-check script *(US-17, AC 50–52)*
+
+`scripts/check_live.py`:
+
+- Reads `data/sample_homes.csv` (columns `lat`, `lon`, `state`).
+- Calls `GET /api/haunts?lat=..&lon=..&flood=later` for each row; at most 4 concurrent requests using `threading` and a `Semaphore` (stdlib only).
+- Counts hits per layer and open-tank hits exactly as `build_numbers.py` does.
+- Prints: headline share, open-case share, per-kind shares.
+- Accepts base URL as an optional positional argument; default `https://hk-kiroween.fly.dev`.
+
+`Makefile` adds:
+
+```makefile
+check-live:
+	$(PYTHON) scripts/check_live.py
+```
+
+`README.md` Reproduce section adds one line: `make check-live  # check the live site's numbers against the same sample`.
+
+---
+
 ## Detail panel link labels *(US-8, AC 36)*
 
 Each source link in the detail panel is labelled by what it opens:

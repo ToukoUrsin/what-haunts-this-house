@@ -125,3 +125,121 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 34. **[Ubiquitous]** The `/api/haunts` response shall not include a `"cemetery"` key in the `nearest` object or anywhere else in the response body.
 35. **[Ubiquitous]** Every leaking-tank record in the API response shall include an `"open"` boolean field (`true` only when the status value is exactly `"Open"`).
 36. **[Ubiquitous]** Every source link in a detail panel shall be labelled by what it opens: Superfund links (cumulis.epa.gov) are labelled "EPA site page"; leaking-tank and well links (ArcGIS query pages) are labelled "Agency data row"; FUDS links are labelled "USACE FUDS data"; radon links point to `https://pubs.usgs.gov/publication/ofr93292` and are labelled "USGS radon report"; flood links keep FEMA's URL and are labelled "FEMA flood map".
+
+---
+
+## US-9 Hook exit codes
+
+**As a** developer using Kiro hooks,  
+**I want to** both hooks to exit non-zero when a check fails,  
+**so that** a failed honesty gate or broken tests are visible in the hook log rather than silently passing.
+
+### Acceptance criteria
+
+37. **[Ubiquitous]** The `honesty-gate.json` hook command shall exit non-zero when `scripts/check_honesty.py` exits non-zero (e.g. use `bash -c 'set -o pipefail; ...'` or drop the `tail` pipe).
+38. **[Ubiquitous]** The `tests-on-save.json` hook command shall exit non-zero when pytest exits non-zero.
+
+---
+
+## US-10 Junk record names
+
+**As a** user reading a ghost card or empty-state entry,  
+**I want to** see a meaningful name even when the agency stored no real site name,  
+**so that** I am not confused by agency filler text.
+
+### Acceptance criteria
+
+39. **[Ubiquitous]** When a record's `name` field equals any of `"Property"`, `"Commercial Property"`, `"Unknown"`, `"No Location Aid"`, `"In Dot Row"`, `"Closed-Lackof Recent Info"`, `"N/A"`, `"None"`, or is empty/null, the system shall display `"Unnamed site (the agency gave no name)"` in the resident row, the detail panel, and the empty-state list. The raw value shall not be shown.
+
+---
+
+## US-11 FUDS "no cleanup needed" status
+
+**As a** user reading an old-military-land ghost card,  
+**I want to** understand USACE's "Properties without projects" status in plain language,  
+**so that** I know the status means no cleanup was needed, not that something is unknown.
+
+### Acceptance criteria
+
+40. **[Ubiquitous]** When a FUDS record's `status` is `"Properties without projects"`, the system shall display it as `"No cleanup project needed (USACE)"`.
+41. **[Event-driven]** When every FUDS record visible in a lookup has the status `"Properties without projects"`, the FUDS ghost shall be rendered faint (the same `isQuiet()` rule as a closed-tank ghost).
+
+---
+
+## US-12 Full empty-state detail
+
+**As a** user whose address has no hazard records within any trigger distance,  
+**I want to** see a specific answer for each hazard kind (not just the ones with nearby records),  
+**so that** I know the search actually ran for every kind.
+
+### Acceptance criteria
+
+42. **[Ubiquitous]** For each of the six hazard kinds, the empty-state area shall display one of:
+    - For the four point layers (UST, Superfund, FUDS, wells): the name and distance of the nearest record if one exists within 25 km (16 mi), or `"none within 25 km (16 mi)"` when the API's `nearest` value for that kind is null.
+    - For radon: `"not in a high radon area"`.
+    - For flood: one of `"outside FEMA's flood area"`, `"inside FEMA's flood area"`, or `"FEMA's map did not answer"`.
+
+---
+
+## US-13 Check button stays enabled during lookup
+
+**As a** user who wants to check a different address mid-lookup,  
+**I want to** be able to submit a new address while a previous lookup is still running,  
+**so that** I am not forced to wait for the previous request to finish.
+
+### Acceptance criteria
+
+43. **[Event-driven]** When the user submits a new address while a previous lookup is in progress, the system shall abort the previous lookup and start the new one immediately. The Check button shall remain enabled during a running lookup.
+
+---
+
+## US-14 Shared link label validation
+
+**As a** user opening a shared link with `?lat=..&lon=..&label=...`,  
+**I want to** see a trustworthy label for the pinned location,  
+**so that** a shared link cannot display arbitrary text as an address.
+
+### Acceptance criteria
+
+44. **[Ubiquitous]** When a shared link carries a `label` query parameter, the system shall display that label only when it exactly matches one of the labels in `static/samples.json`. All other label values shall be replaced with `"Pinned spot, LAT, LON"` (coordinates to 4 decimal places).
+
+---
+
+## US-15 FEMA flood query deduplication
+
+**As a** developer,  
+**I want to** the `/api/flood` endpoint to reuse a FEMA query already in flight for the same coordinates,  
+**so that** a second browser call does not start a redundant second FEMA request.
+
+### Acceptance criteria
+
+45. **[Event-driven]** When `/api/haunts?flood=later` is called, the server shall start the FEMA query in a background thread and cache its result for 120 s, keyed by `(lat, lon)` rounded to 5 decimal places.
+46. **[Event-driven]** When `/api/flood` is called for the same coordinates within 120 s, it shall wait on the already-running FEMA query (up to `FLOOD_LATER_TIMEOUT_S`) instead of starting a new one.
+47. **[Event-driven]** When `/api/flood` is called after the cache has expired or for coordinates with no pending query, it shall start a fresh FEMA query.
+48. **[Unwanted behaviour]** When the FEMA query times out, `/api/flood` shall try once more before returning `"timeout"`.
+
+---
+
+## US-16 `build_numbers.py` headline sentence
+
+**As a** reader of the Methods page or README,  
+**I want to** the headline sentence to include the open-tank-case share and the Superfund-only share in a fixed format,  
+**so that** the two context numbers are always present without being typed by hand.
+
+### Acceptance criteria
+
+49. **[Ubiquitous]** The `headline.sentence` field in `data/numbers.json` shall be generated as: `"of {sample_size:,} random US street addresses are within our distance of a leaking fuel tank, Superfund site, old military site or orphaned well record. {open_pct}% are near a leaking tank case that is still open. A Superfund-only check finds {superfund_pct}%. Listing pages have no section for any of these."` where every number is computed from the proof-run data.
+
+---
+
+## US-17 Live-site spot-check script
+
+**As a** developer or reviewer,  
+**I want to** run a quick check against the live site using the same sample addresses,  
+**so that** I can confirm the live API returns the same headline share as `build_numbers.py` without re-fetching 10 GB.
+
+### Acceptance criteria
+
+50. **[Ubiquitous]** `scripts/check_live.py` shall read `data/sample_homes.csv`, call `GET /api/haunts?lat=..&lon=..&flood=later` for each row (at most 4 concurrent requests, stdlib only), and print the headline share, the open-case share, and per-kind shares in the same format as `build_numbers.py` outputs them.
+51. **[Ubiquitous]** `scripts/check_live.py` shall accept the base URL as a positional argument and default to `https://hk-kiroween.fly.dev`.
+52. **[Ubiquitous]** The `Makefile` shall include a `check-live` target that runs `scripts/check_live.py`, and `README.md`'s Reproduce section shall mention `make check-live`.

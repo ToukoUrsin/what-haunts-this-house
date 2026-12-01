@@ -4,6 +4,19 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// ---------------------------------------------------------------------------
+// Junk name normalisation (US-10, AC 39)
+// ---------------------------------------------------------------------------
+const JUNK_NAMES = new Set([
+  "property", "commercial property", "unknown", "no location aid",
+  "in dot row", "closed-lackof recent info", "n/a", "none", ""
+]);
+function cleanName(raw) {
+  if (raw == null || JUNK_NAMES.has(String(raw).trim().toLowerCase()))
+    return "Unnamed site (the agency gave no name)";
+  return raw;
+}
+
 // One window per kind of record. Positions are in the house drawing's viewBox (320 x 300).
 const LAYERS = {
   superfund: { win: [137, 68, 46, 46], round: true, kind: "Superfund site", agency: "US EPA",
@@ -119,22 +132,32 @@ function tankStatus(r) {
   return "Status unknown";
 }
 
-// A faint ghost: every leaking-tank case here is closed, or every Superfund site was taken off the list.
+// FUDS status in plain words (US-11, AC 40)
+function fudsStatus(r) {
+  if (/properties without projects/i.test(r.status || "")) return "No cleanup project needed (USACE)";
+  return r.status || "";
+}
+
+// A faint ghost: every leaking-tank case is closed, every Superfund site was deleted,
+// or every FUDS record has "Properties without projects" (US-11, AC 41).
 function isQuiet(k, recs) {
   if (k === "ust") return !recs.some((r) => r.open);
   if (k === "superfund") return recs.every((r) => /deleted/i.test(r.status || ""));
+  if (k === "fuds") return recs.every((r) => /properties without projects/i.test(r.status || ""));
   return false;
 }
 
 function residentItem(k, recs) {
   const L = LAYERS[k], r = recs[0];
-  const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (r.name || r.area_name || "High radon potential area") : (r.name || r.label || L.kind);
+  const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (cleanName(r.name || r.area_name) || "High radon potential area") : cleanName(r.name || r.label) || L.kind;
   const bits = [];
   if (k === "ust") {
     bits.push(tankStatus(r));
+  } else if (k === "fuds" && r.status) {
+    bits.push(fudsStatus(r));
   }
   if (k === "superfund" && /deleted/i.test(r.status || "")) bits.push("Taken off the list");
-  if (k !== "ust" && year(r.reported)) bits.push((k === "superfund" ? "Listed " : "Since ") + year(r.reported));
+  if (k !== "ust" && k !== "fuds" && year(r.reported)) bits.push((k === "superfund" ? "Listed " : "Since ") + year(r.reported));
   if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
   if (recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
   const li = document.createElement("li");
@@ -170,14 +193,31 @@ function render(data, where, keepMotion) {
   if (n === 0) {
     const near = $("#nearest");
     near.innerHTML = "";
-    const entries = Object.entries(data.nearest || {}).map(([k, v]) => [layerOf(k), v]).filter(([k, v]) => LAYERS[k] && v);
-    for (const [k, v] of entries) {
+    // Point layers: nearest record or "none within 25 km"
+    const pointKeys = ["ust", "superfund", "fuds", "wells"];
+    const pointLabels = { ust: LAYERS.ust.kind, superfund: LAYERS.superfund.kind, fuds: LAYERS.fuds.kind, wells: LAYERS.wells.kind };
+    for (const k of pointKeys) {
+      const v = (data.nearest || {})[k];
       const li = document.createElement("li");
-      const nameStr = v.name ? `${esc(v.name)}, ` : "";
-      li.innerHTML = `<span>${esc(LAYERS[k].kind)}</span><span>${nameStr}${esc(dist(v.distance_m))}</span>`;
+      if (v) {
+        li.innerHTML = `<span>${esc(pointLabels[k])}</span><span>${esc(cleanName(v.name))}, ${esc(dist(v.distance_m))}</span>`;
+      } else {
+        li.innerHTML = `<span>${esc(pointLabels[k])}</span><span>none within 25 km (16 mi)</span>`;
+      }
       near.append(li);
     }
-    if (!entries.length) near.innerHTML = "<li><span>Nothing of any kind within 25 km (16 mi).</span></li>";
+    // Radon: always "not in a high radon area" in empty state
+    const radonLi = document.createElement("li");
+    radonLi.innerHTML = `<span>${esc(LAYERS.radon.kind)}</span><span>not in a high radon area</span>`;
+    near.append(radonLi);
+    // Flood: derive from flood.status
+    const floodLi = document.createElement("li");
+    const fs = data.flood && data.flood.status;
+    let floodText = fs === "pending" ? "still asking FEMA's map" : "FEMA's map did not answer";
+    if (fs === "outside_sfha") floodText = "outside FEMA's flood area";
+    else if (fs === "inside_sfha") floodText = "inside FEMA's flood area";
+    floodLi.innerHTML = `<span>${esc(LAYERS.flood.kind)}</span><span>${esc(floodText)}</span>`;
+    near.append(floodLi);
   }
   const nb = $("#neighbours");
   nb.innerHTML = "";
@@ -196,10 +236,15 @@ function render(data, where, keepMotion) {
 // Flood maps can take several seconds; ask separately and fill the window in when they answer.
 async function askFlood(lat, lon, ctl) {
   let f = { status: "error", zone: null, source_url: "" };
-  try {
-    const res = await fetch("/api/flood?" + new URLSearchParams({ lat, lon }), { signal: ctl.signal });
-    if (res.ok) f = await res.json();
-  } catch (e) { if (e.name === "AbortError") return; }
+  // The server waits up to 12 s per call and answers "pending" while FEMA's map is still working; ask up to 4 times.
+  for (let tries = 0; tries < 4; tries++) {
+    try {
+      const res = await fetch("/api/flood?" + new URLSearchParams({ lat, lon }), { signal: ctl.signal });
+      f = res.ok ? await res.json() : { status: "error", zone: null, source_url: "" };
+    } catch (e) { if (e.name === "AbortError") return; f = { status: "error", zone: null, source_url: "" }; }
+    if (f.status !== "pending" || ctl.signal.aborted) break;
+  }
+  if (f.status === "pending") f = { status: "timeout", zone: null, source_url: "" };
   if (ctl.signal.aborted || !shown) return;
   shown.data.flood = f;
   render(shown.data, shown.where, true);
@@ -213,10 +258,11 @@ function openSheet(k, recs, floodUnknown) {
   } else {
     html += `<p class="what">${esc(L.what)}</p><p class="what"><b>Shown when:</b> ${esc(L.rule)}.</p><ul class="records">`;
     for (const r of recs.slice(0, 12)) {
-      const name = k === "flood" ? "FEMA zone " + (r.zone || "") : r.name || L.kind;
+      const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (cleanName(r.name || r.area_name) || "High radon potential area") : cleanName(r.name) || L.kind;
       const bits = [];
       if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
       if (k === "ust") bits.push(tankStatus(r));
+      else if (k === "fuds" && r.status) bits.push(fudsStatus(r));
       else if (r.status) bits.push(r.status);
       if (r.substance) bits.push(r.substance);
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : k === "superfund" ? "listed " : "since ") + year(r.reported));
@@ -240,9 +286,8 @@ const form = $("#ask"), input = $("#addr"), go = $("#go"), err = $("#err");
 let inflight = null, lastCtl = null;
 
 function setBusy(on) {
-  go.disabled = on;
+  // Keep button enabled so a new submit can abort the running lookup (US-13, AC 43)
   go.textContent = on ? "Checking" : "Check";
-  for (const b of document.querySelectorAll(".samples button")) b.disabled = on;
   flyer.setAttribute("aria-busy", on ? "true" : "false");
 }
 function showError(msg) { err.textContent = msg; err.hidden = !msg; }
@@ -305,7 +350,11 @@ form.addEventListener("submit", (e) => {
 function fromUrl() {
   const p = Object.fromEntries(new URLSearchParams(location.search));
   if (p.address) { input.value = p.address; lookup({ address: p.address }, p.address, false); }
-  else if (p.lat && p.lon) lookup({ lat: p.lat, lon: p.lon, ...(p.label ? { label: p.label } : {}) }, p.label || "Pinned spot", false);
+  else if (p.lat && p.lon) {
+    const label = safeLabel(p.label, p.lat, p.lon);
+    const params = { lat: p.lat, lon: p.lon, ...(label ? { label } : {}) };
+    lookup(params, label || "Pinned spot", false);
+  }
   else { if (inflight) inflight.abort(); if (lastCtl) lastCtl.abort(); shown = null; showError(""); input.value = ""; showIdle(); }
 }
 
@@ -322,7 +371,10 @@ function showIdle() {
 window.addEventListener("popstate", fromUrl);
 
 // --- landing data ------------------------------------------------------------
-fetch("/static/samples.json").then((r) => r.json()).then((list) => {
+let _sampleLabels = new Set();
+
+const samplesReady = fetch("/static/samples.json").then((r) => r.json()).then((list) => {
+  _sampleLabels = new Set(list.map((s) => s.label));
   const ul = $("#sample-list");
   for (const s of list) {
     const li = document.createElement("li"), b = document.createElement("button");
@@ -333,6 +385,15 @@ fetch("/static/samples.json").then((r) => r.json()).then((list) => {
   $("#samples").hidden = !list.length;
 }).catch(() => {});
 
+// Validate a ?label= param: only known sample labels pass through (US-14, AC 44).
+function safeLabel(label, lat, lon) {
+  if (!label) return null;
+  if (_sampleLabels.has(label)) return label;
+  const la = parseFloat(lat).toFixed(4);
+  const lo = parseFloat(lon).toFixed(4);
+  return `Pinned spot, ${la}, ${lo}`;
+}
+
 fetch("/api/numbers").then((r) => (r.ok ? r.json() : null)).then((n) => {
   if (!n || !n.headline) return;
   const p = $("#proof");
@@ -340,4 +401,5 @@ fetch("/api/numbers").then((r) => (r.ok ? r.json() : null)).then((n) => {
   p.hidden = false;
 }).catch(() => {});
 
-fromUrl();
+// A shared link's label is checked against the sample list, so wait for it (a small static file).
+samplesReady.finally(fromUrl);
