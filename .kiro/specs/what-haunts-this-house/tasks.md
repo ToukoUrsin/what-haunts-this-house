@@ -6,14 +6,14 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 
 ## Phase 1 — Data pipeline
 
-- [ ] **T1** Create `data/raw/` and `data/processed/` directories; add `.gitkeep` and a `README` listing each expected source file, its URL, and its licence. *(no req — scaffolding)*
-- [ ] **T2** Write `scripts/ingest/ust.py`: download EPA UST Finder CSV, normalise to `(id, lat, lon, name, reported, status, substance, source_url, dataset_date)`, write to `data/processed/ust.csv`. *(US-5, AC 18)*
-- [ ] **T3** Write `scripts/ingest/npl.py`: download EPA NPL GeoJSON (points + boundary polygons), normalise to `npl.csv` and `npl_polygons.csv`. *(US-5, AC 19)*
-- [ ] **T4** Write `scripts/ingest/fuds.py`: download USACE FUDS GDB/GeoJSON (property points + MRS polygons), normalise to `fuds.csv` and `fuds_mrs_polygons.csv`. *(US-5, AC 20)*
-- [ ] **T5** Write `scripts/ingest/wells.py`: download USGS Orphaned Well DB 2026 CSV (130,121 rows), normalise to `wells.csv`. *(US-5, AC 21)*
-- [ ] **T6** ~~`scripts/ingest/brownfields.py`~~: removed — no national brownfield point dataset available. *(AC 22 removed from requirements)*
-- [ ] **T7** Write `scripts/ingest/radon.py`: read `data/raw/radon.jsonl`, extract polygons where `GRP == 1` (the USGS "high" class, Radon Index 12+, aligned with EPA radon zone 1; GRP 3 is the low class, verified against the RI values in the data), write to `radon_polygons.csv` (rings JSON + bbox). *(US-5, AC 23)*
-- [ ] **T8** ~~Cemeteries layer~~ dropped for launch: GNIS no longer has a cemetery class and no complete US OpenStreetMap extract could be fetched (Overpass timed out per state). Code path stays; the layer ships empty and is hidden. *(US-2, AC 8; US-5, AC 24)*
+- [x] **T1** Create `data/raw/` and `data/processed/` directories; add `.gitkeep` and a `README` listing each expected source file, its URL, and its licence. *(no req — scaffolding)* *Done differently (Claude): `scripts/fetch_all.sh` creates `data/raw/`; source URLs and licences are in `data/sources.json`, the README and the methods page.*
+- [x] **T2** Write `scripts/ingest/ust.py`: download EPA UST Finder CSV, normalise to `(id, lat, lon, name, reported, status, substance, source_url, dataset_date)`, write to `data/processed/ust.csv`. *(US-5, AC 18)* *Done differently (Claude): `scripts/fetch_all.sh` and `scripts/fetch_arcgis.py` fetch every layer into `data/raw/`, and `scripts/build_db.py` normalises them straight into `haunts.db`; no per-layer CSVs.*
+- [x] **T3** Write `scripts/ingest/npl.py`: download EPA NPL GeoJSON (points + boundary polygons), normalise to `npl.csv` and `npl_polygons.csv`. *(US-5, AC 19)* *Done differently (Claude): `scripts/fetch_all.sh` and `scripts/fetch_arcgis.py` fetch every layer into `data/raw/`, and `scripts/build_db.py` normalises them straight into `haunts.db`; no per-layer CSVs.*
+- [x] **T4** Write `scripts/ingest/fuds.py`: download USACE FUDS GDB/GeoJSON (property points + MRS polygons), normalise to `fuds.csv` and `fuds_mrs_polygons.csv`. *(US-5, AC 20)* *Done differently (Claude): `scripts/fetch_all.sh` and `scripts/fetch_arcgis.py` fetch every layer into `data/raw/`, and `scripts/build_db.py` normalises them straight into `haunts.db`; no per-layer CSVs.*
+- [x] **T5** Write `scripts/ingest/wells.py`: download USGS Orphaned Well DB 2026 CSV (130,121 rows), normalise to `wells.csv`. *(US-5, AC 21)* *Done differently (Claude): `scripts/fetch_all.sh` and `scripts/fetch_arcgis.py` fetch every layer into `data/raw/`, and `scripts/build_db.py` normalises them straight into `haunts.db`; no per-layer CSVs.*
+- **T6** *(removed)* ~~`scripts/ingest/brownfields.py`~~: removed — no national brownfield point dataset available. *(AC 22 removed from requirements)*
+- [x] **T7** Write `scripts/ingest/radon.py`: read `data/raw/radon.jsonl`, extract polygons where `GRP == 1` (the USGS "high" class, Radon Index 12+, aligned with EPA radon zone 1; GRP 3 is the low class, verified against the RI values in the data), write to `radon_polygons.csv` (rings JSON + bbox). *(US-5, AC 23)* *Done differently (Claude): `scripts/fetch_all.sh` and `scripts/fetch_arcgis.py` fetch every layer into `data/raw/`, and `scripts/build_db.py` normalises them straight into `haunts.db`; no per-layer CSVs.*
+- **T8** *(removed)* ~~Cemeteries layer~~ dropped for launch: GNIS no longer has a cemetery class and no complete US OpenStreetMap extract could be fetched (Overpass timed out per state). Code path stays; the layer ships empty and is hidden. *(US-2, AC 8; US-5, AC 24)*
 - [x] **T9** Write `scripts/build_db.py`: create `data/haunts.db`, define all tables and R\*Tree virtual tables as per design `## Data model`, load all processed CSVs (UST, NPL, FUDS, wells, radon, cemeteries). Script must be idempotent (DROP + recreate or upsert). *(US-5, AC 18–21, 23–24)*
 - [x] **T10** Write `scripts/build_numbers.py`: query `haunts.db` for all counts (UST, NPL, FUDS, wells, radon, cemeteries) and the proof-number statistic; write `data/numbers.json` with `generated_at` timestamp. *(US-6, AC 25–26)*
 
@@ -29,7 +29,7 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 - [x] **T16** Implement `query_npl(conn, lat, lon)`: polygon containment check then point buffer within 1,609 m. *(US-5, AC 19)*
 - [x] **T17** Implement `query_fuds(conn, lat, lon)`: MRS polygon check then property point buffer within 1,609 m. *(US-5, AC 20)*
 - [x] **T18** Implement `query_wells(conn, lat, lon)`: nearest well within 1,000 m. *(US-5, AC 21)*
-- [ ] **T19** ~~`query_brownfields`~~: removed with brownfields layer. *(AC 22 removed)*
+- **T19** *(removed)* ~~`query_brownfields`~~: removed with brownfields layer. *(AC 22 removed)*
 - [x] **T20** Implement `query_radon(conn, lat, lon)`: polygon containment check for zones with `GRP == 1` (high potential). *(US-5, AC 23)*
 - [x] **T21** Implement `query_cemeteries(conn, lat, lon)`: nearest cemetery within 200 m; tag as non-hazard. *(US-5, AC 24)*
 - [x] **T22** Implement `find_haunts(lat, lon, conn)` in `server/lookup.py`: call T15–T18, T20–T21 for DB layers (brownfields omitted), run FEMA concurrently via `threading.Thread`, assemble and return `HauntResult`. *(US-2, AC 6–9; US-4, AC 15–17)*
@@ -47,12 +47,12 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 
 ## Phase 4 — Front end
 
-- [ ] **T27** Write `static/index.html`: static shell with address input, sample-place buttons, house SVG placeholder, ghost container. Must render meaningfully before JS runs. Max 7 ghost slots (UST, Superfund, FUDS, well, radon, flood, cemetery — brownfields removed). *(US-7, AC 27)*
-- [ ] **T28** Write `static/style.css`: ink-on-paper light theme, hand-drawn house aesthetic, 390 px minimum width, no horizontal scroll. *(US-7, AC 28–29)*
-- [ ] **T29** Write `static/app.js`: on form submit, call `/api/haunts?address=...`, render ghost elements per response. No framework; vanilla `fetch`. *(US-2, AC 6–7)*
-- [ ] **T30** Implement ghost tap → detail panel in `app.js`: render all fields from `record`, proximity disclaimer, next-step text, source link, dataset date. *(US-3, AC 11–14)*
-- [ ] **T31** Implement empty-state rendering in `app.js`: show calm message and nearest record per type. *(US-2, AC 9)*
-- [ ] **T32** Implement flood status display in `app.js` for all four states (`inside_sfha`, `outside_sfha`, `timeout`, `error`). No brownfields ghost slot. *(US-4, AC 16–17)*
+- [x] **T27** Write `static/index.html`: static shell with address input, sample-place buttons, house SVG placeholder, ghost container. Must render meaningfully before JS runs. Max 7 ghost slots (UST, Superfund, FUDS, well, radon, flood, cemetery — brownfields removed). *(US-7, AC 27)* *(Claude)*
+- [x] **T28** Write `static/style.css`: ink-on-paper light theme, hand-drawn house aesthetic, 390 px minimum width, no horizontal scroll. *(US-7, AC 28–29)* *(Claude)*
+- [x] **T29** Write `static/app.js`: on form submit, call `/api/haunts?address=...`, render ghost elements per response. No framework; vanilla `fetch`. *(US-2, AC 6–7)* *(Claude)*
+- [x] **T30** Implement ghost tap → detail panel in `app.js`: render all fields from `record`, proximity disclaimer, next-step text, source link, dataset date. *(US-3, AC 11–14)* *(Claude)*
+- [x] **T31** Implement empty-state rendering in `app.js`: show calm message and nearest record per type. *(US-2, AC 9)* *(Claude)*
+- [x] **T32** Implement flood status display in `app.js` for all four states (`inside_sfha`, `outside_sfha`, `timeout`, `error`). No brownfields ghost slot. *(US-4, AC 16–17)* *(Claude)*
 
 ---
 
@@ -68,5 +68,5 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 
 ## Phase 6 — Numbers and Methods page
 
-- [ ] **T36** Write `static/methods.html`: plain-language explanation of each layer, distances, data sources, proof-number methodology. Every statistic rendered via JS reading `data/numbers.json`. *(US-6, AC 25–26)*
+- [x] **T36** Write `static/methods.html`: plain-language explanation of each layer, distances, data sources, proof-number methodology. Every statistic rendered via JS reading `data/numbers.json`. *(US-6, AC 25–26)* *(Claude)*
 - [x] **T37** Verify that no HTML, JS, or Markdown file contains a hard-coded statistic (use `grep` in CI to check for numeric literals that should be in `numbers.json`). *(US-6, AC 25–26)*

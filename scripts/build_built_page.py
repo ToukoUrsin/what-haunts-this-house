@@ -33,12 +33,13 @@ def spec():
     n_us = len(re.findall(r"^## US-\d+", req, re.M))
     done = len(re.findall(r"^\s*- \[x\]", tasks, re.M | re.I))
     todo = len(re.findall(r"^\s*- \[ \]", tasks, re.M))
+    removed = len(re.findall(r"^\s*- \*\*T\d+\*\* \*\(removed\)\*", tasks, re.M))
     for f in ("requirements.md", "design.md", "tasks.md"):
         n = len((d / f).read_text().splitlines())
         rows.append(f'<tr><td><a href="{REPO}/blob/main/.kiro/specs/what-haunts-this-house/{f}"><code>{f}</code></a></td><td>{n} lines</td></tr>')
     first = re.search(r"^## (US-1[^\n]*)\n+(.*?)\n### ", req, re.M | re.S)
     story = " ".join(first.group(2).split()) if first else ""
-    return n_us, n_ac, done, todo, "".join(rows), story
+    return n_us, n_ac, done, todo, removed, "".join(rows), story
 
 
 def hooks():
@@ -94,7 +95,7 @@ def who():
 
 
 def main():
-    n_us, n_ac, done, todo, spec_rows, story = spec()
+    n_us, n_ac, done, todo, removed, spec_rows, story = spec()
     servers, mcp_tools = mcp()
     n_tests, n_pbt = tests()
     page = f"""<!doctype html>
@@ -117,9 +118,9 @@ def main():
   <h1>How it was built</h1>
   <p>Built by Touko Ursin with AI agents: Kiro (Kiro CLI, free tier) and Claude (Claude Code). This page is generated from the repository's <a href="{REPO}/tree/main/.kiro"><code>.kiro</code></a> folder and README by <code>scripts/build_built_page.py</code>, so it shows what is in the repo.</p>
   <h2>The spec</h2>
-  <p>Kiro turned a one-page brief into a spec: {n_us} user stories with {n_ac} acceptance criteria in EARS notation, a design, and a task list ({done} tasks done, {todo} open).</p>
+  <p>Kiro turned a one-page brief into a spec: {n_us} user stories with {n_ac} acceptance criteria in EARS notation, a design, and a task list ({done} tasks done, {todo} open, {removed} removed with the dropped brownfield and cemetery layers).</p>
   <table class="rules"><tbody>{spec_rows}</tbody></table>
-  <p class="meta">First story: {e(story)}</p>
+  <p class="meta">First story: {md_inline(story)}</p>
   <h2>Hooks</h2>
   <table class="rules"><thead><tr><th>Hook</th><th>When</th><th>What it does</th></tr></thead><tbody>{hooks()}</tbody></table>
   <h2>Steering</h2>

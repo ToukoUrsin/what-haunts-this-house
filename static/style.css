@@ -191,6 +191,13 @@ main { flex: 1; }
 .doc table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
 .doc th, .doc td { text-align: left; padding: 8px 6px 8px 0; border-top: 1.5px solid var(--rule); vertical-align: top; }
 .doc th { font-weight: 700; }
+.doc code { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .doc table.rules, .doc .rules tbody, .doc .rules tr, .doc .rules td { display: block; }
+  .doc .rules thead { display: none; }
+  .doc .rules tr { border-top: 1.5px solid var(--rule); padding: 8px 0; }
+  .doc .rules td { border-top: 0; padding: 2px 0; }
+}
 .doc .big { font-weight: 800; font-stretch: 75%; font-size: 30px; }
 
 @media (prefers-reduced-motion: reduce) {
