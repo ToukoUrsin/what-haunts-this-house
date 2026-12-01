@@ -57,7 +57,6 @@ def layer_counts(conn: sqlite3.Connection) -> dict:
         "fuds_mrs_count":       conn.execute("SELECT count(*) FROM fuds_mrs_polygons").fetchone()[0],
         "well_count":           conn.execute("SELECT count(*) FROM wells").fetchone()[0],
         "radon_high_count":     conn.execute("SELECT count(*) FROM radon_polygons WHERE grp=1").fetchone()[0],
-        "cemetery_count":       conn.execute("SELECT count(*) FROM cemeteries").fetchone()[0],
     }
 
 
@@ -70,7 +69,7 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
         return {}
 
     # Per-layer hit counts and distance lists
-    layers = ["ust", "superfund", "fuds", "wells", "radon", "cemetery"]
+    layers = ["ust", "superfund", "fuds", "wells", "radon"]
     hits = {l: 0 for l in layers}
     distances = {l: [] for l in layers}
 
@@ -79,8 +78,10 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
 
     any_hazard_count = 0
     any_hazard_incl_radon_count = 0
+    two_plus_kinds = 0
+    states = set()
 
-    for lat, lon, _ in homes:
+    for lat, lon, _state in homes:
         result = find_haunts(lat, lon, conn)
 
         layer_names = {h.layer for h in result.haunts}
@@ -93,6 +94,9 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
                 if layer_obj.records:
                     distances[lname].append(layer_obj.records[0].distance_m)
 
+        states.add(_state)
+        if len(layer_names & hazard_layers) >= 2:
+            two_plus_kinds += 1
         if layer_names & hazard_layers:
             any_hazard_count += 1
         if layer_names & hazard_incl_radon:
@@ -110,6 +114,16 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
             return round((s[mid - 1] + s[mid]) / 2)
         return round(s[mid])
 
+    def wilson(k, n, z=1.96):
+        """95% Wilson score interval, in percent."""
+        if n == 0:
+            return [0.0, 0.0]
+        p = k / n
+        d = 1 + z * z / n
+        c = (p + z * z / (2 * n)) / d
+        h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+        return [round(100 * (c - h), 1), round(100 * (c + h), 1)]
+
     pct_hazard = share(any_hazard_count)
     pct_hazard_incl_radon = share(any_hazard_incl_radon_count)
 
@@ -119,14 +133,29 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
         "sample_size": n,
         "per_layer_share": {l: share(hits[l]) for l in layers},
         "per_layer_median_nearest_m": {l: median_dist(distances[l]) for l in layers},
+        "homes_with_any_hazard": any_hazard_count,
         "share_any_hazard_pct": pct_hazard,
+        "share_any_hazard_ci95_pct": wilson(any_hazard_count, n),
+        "share_two_plus_kinds_pct": share(two_plus_kinds),
         "share_any_hazard_incl_radon_pct": pct_hazard_incl_radon,
+        "states_in_sample": len(states),
+        "baselines": {
+            "listing_page": {
+                "what": "Records of these four kinds shown on a Zillow, Redfin or Realtor.com listing page",
+                "share_pct": 0.0,
+                "how": "Redfin and Realtor.com listing pages show First Street climate risk (flood, fire, heat, wind, air); Zillow removed those scores in December 2025. None describes a listing section for these four kinds of record (sources on the methods page).",
+            },
+            "superfund_only": {
+                "what": "A Superfund-only check (EPA's best-known list) with the same 1-mile rule",
+                "share_pct": share(hits["superfund"]),
+            },
+        },
         "headline": {
             "value": headline_pct,
             "sentence": (
-                f"{headline_pct} of {n:,} randomly sampled US homes sit within the "
-                "documented distance of at least one public hazard record "
-                "(leaking tank, Superfund, old military land or orphaned well)."
+                f"of {n:,} randomly drawn US street addresses ({len(states)} states and territories) are within our distance of at least one "
+                "leaking fuel tank, Superfund site, old military site or orphaned well record. "
+                f"A Superfund-only check finds {share(hits['superfund']):.0f}%. Listing pages show none."
             ),
         },
     }
@@ -190,6 +219,12 @@ def main():
     }
     out.update(counts)
     out.update(proof)
+    meta_path = sample_path.with_suffix(".meta.json")
+    if meta_path.exists():
+        m = json.loads(meta_path.read_text())
+        out["sample"] = {k: m.get(k) for k in ("scope", "seed", "nad_lines", "residential_candidates", "states_in_sample", "addr_type_in_reservoir")}
+        out["sample"]["source"] = "US DOT National Address Database, release 24 (https://www.transportation.gov/gis/national-address-database)"
+        out["sample"]["rule"] = "every NAD address except ones whose type names a non-residential use (commercial, industrial, educational, government, retail, vacant land, ...); most addresses are typed Unknown and are kept"
 
     OUT_PATH.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"Written to {OUT_PATH}")

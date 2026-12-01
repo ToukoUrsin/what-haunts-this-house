@@ -13,7 +13,7 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 - [ ] **T5** Write `scripts/ingest/wells.py`: download USGS Orphaned Well DB 2026 CSV (130,121 rows), normalise to `wells.csv`. *(US-5, AC 21)*
 - [ ] **T6** ~~`scripts/ingest/brownfields.py`~~: removed — no national brownfield point dataset available. *(AC 22 removed from requirements)*
 - [ ] **T7** Write `scripts/ingest/radon.py`: read `data/raw/radon.jsonl`, extract polygons where `GRP == 1` (the USGS "high" class, Radon Index 12+, aligned with EPA radon zone 1; GRP 3 is the low class, verified against the RI values in the data), write to `radon_polygons.csv` (rings JSON + bbox). *(US-5, AC 23)*
-- [ ] **T8** Write `scripts/ingest/cemeteries.py`: download USGS GNIS cemeteries, normalise to `cemeteries.csv`. *(US-2, AC 8; US-5, AC 24)*
+- [ ] **T8** ~~Cemeteries layer~~ dropped for launch: GNIS no longer has a cemetery class and no complete US OpenStreetMap extract could be fetched (Overpass timed out per state). Code path stays; the layer ships empty and is hidden. *(US-2, AC 8; US-5, AC 24)*
 - [x] **T9** Write `scripts/build_db.py`: create `data/haunts.db`, define all tables and R\*Tree virtual tables as per design `## Data model`, load all processed CSVs (UST, NPL, FUDS, wells, radon, cemeteries). Script must be idempotent (DROP + recreate or upsert). *(US-5, AC 18–21, 23–24)*
 - [x] **T10** Write `scripts/build_numbers.py`: query `haunts.db` for all counts (UST, NPL, FUDS, wells, radon, cemeteries) and the proof-number statistic; write `data/numbers.json` with `generated_at` timestamp. *(US-6, AC 25–26)*
 
@@ -22,7 +22,7 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 ## Phase 2 — Server core
 
 - [x] **T11** Write `server/geocode.py`: call US Census Geocoder with a 10 s timeout; return `(lat, lon, matched_address)` or raise typed exceptions (`AddressNotFound`, `GeocoderUnavailable`). *(US-1, AC 2, 4)*
-- [x] **T12** Write `server/fema.py`: call FEMA NFHL REST API with a 3 s timeout; return `FloodResult(status, zone, source_url)` where `status` ∈ `{inside_sfha, outside_sfha, timeout, error}`. *(US-4, AC 15–17)*
+- [x] **T12** Write `server/fema.py`: call FEMA NFHL flood zones (via Esri Living Atlas' copy; FEMA's host resets our connections) with a 4.5 s timeout; return `FloodResult(status, zone, source_url)` where `status` ∈ `{inside_sfha, outside_sfha, timeout, error}`. *(US-4, AC 15–17)*
 - [x] **T13** Implement `haversine_m` in `server/lookup.py` with Earth radius 6,371,000 m. *(design P3)*
 - [x] **T14** Implement `bbox_for_radius(lat, lon, radius_m)` in `server/lookup.py`. *(design §Bounding-box derivation)*
 - [x] **T15** Implement `query_ust(conn, lat, lon)` using R\*Tree range + distance filter, returning the nearest UST within 457 m or `None`. *(US-5, AC 18)*
@@ -57,6 +57,8 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 ---
 
 ## Phase 5 — Tests
+
+- [x] **T38** Write `mcp/haunts_mcp.py`: stdio MCP server (JSON-RPC 2.0, protocol version 2025-06-18) exposing `haunts_lookup` and `dataset_sources` tools; register as server "haunts" in `.kiro/settings/mcp.json`; add `@haunts` to data-scout agent tools; cover with `tests/test_mcp.py` (initialize, notifications/initialized, tools/list, tools/call, error paths). *(no req — MCP integration)*
 
 - [x] **T33** Write Hypothesis tests P1–P7 from design `## Correctness properties for Hypothesis` in `tests/test_lookup.py` using an in-memory SQLite DB populated with synthetic records. *(US-5; design P1–P7)*
 - [x] **T34** Write `tests/test_api.py`: HTTP contract tests for success, `400`, `404`, `502`, `500` paths using `unittest` and `http.client`. *(US-1, AC 2–5; US-4)*

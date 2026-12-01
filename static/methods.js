@@ -3,15 +3,30 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 fetch("/api/numbers").then((r) => r.json()).then((n) => {
   const h = n.headline || {};
   let html = `<p><span class="big">${esc(h.value)}</span> ${esc(h.sentence)}</p>`;
-  html += `<p>How: we drew ${esc(n.sample_size)} residential addresses at random (fixed seed) from the US DOT National Address Database, kept only their coordinates, and ran the same lookup this site runs. Measured on commit ${esc(String(n.git_commit || "").slice(0, 7))}, ${esc(String(n.generated_at || "").slice(0, 10))}. Reproduce with <code>make sample numbers</code>.</p>`;
-  if (n.share_by_layer) {
-    html += "<table><thead><tr><th>Kind</th><th>Share of sample homes</th></tr></thead><tbody>";
-    for (const [k, v] of Object.entries(n.share_by_layer)) html += `<tr><td>${esc(k)}</td><td>${esc(typeof v === "number" ? (v * 100).toFixed(1) + "%" : v)}</td></tr>`;
+  html += `<p>How: we drew ${esc(n.sample_size)} street addresses at random (fixed seed) from the US DOT National Address Database (leaving out ones typed as businesses, schools, government or vacant land), kept only their coordinates, and ran the same lookup this site runs. Measured on commit ${esc(String(n.git_commit || "").slice(0, 7))}, ${esc(String(n.generated_at || "").slice(0, 10))}. Reproduce with <code>make sample numbers</code>.</p>`;
+  const L = { ust: "Leaking fuel tank", superfund: "Superfund site", fuds: "Old military land", wells: "Orphaned oil or gas well", radon: "High radon geology", cemetery: "Cemetery (not a hazard)" };
+  if (n.share_any_hazard_ci95_pct) html += `<p>95 percent confidence interval: ${esc(n.share_any_hazard_ci95_pct[0])}–${esc(n.share_any_hazard_ci95_pct[1])}%. Two or more kinds at once: ${esc(n.share_two_plus_kinds_pct)}%. The sample covers ${esc(n.states_in_sample)} states and territories.</p>`;
+  if (n.per_layer_share) {
+    html += "<table><thead><tr><th>Kind</th><th>Sample addresses</th><th>Median distance to nearest, when found</th></tr></thead><tbody>";
+    for (const [k, v] of Object.entries(n.per_layer_share)) {
+      const d = (n.per_layer_median_nearest_m || {})[k];
+      html += `<tr><td>${esc(L[k] || k)}</td><td>${esc(v)}%</td><td>${d == null ? "" : d === 0 ? "inside the area" : esc(Math.round(d)) + " m"}</td></tr>`;
+    }
     html += "</tbody></table>";
+  }
+  if (n.baselines) {
+    html += "<p><b>Against the baselines.</b> ";
+    for (const b of Object.values(n.baselines)) html += `${esc(b.what)}: ${esc(b.share_pct)}%. `;
+    html += "</p>";
   }
   document.getElementById("number").innerHTML = html;
 }).catch(() => { document.getElementById("number").innerHTML = "<p>The measured number is not available right now.</p>"; });
 fetch("/api/sources").then((r) => r.json()).then((s) => {
-  const rows = Object.entries(s.layers || s).map(([k, v]) => `<tr><td>${v.url ? `<a href="${esc(v.url)}">${esc(k)}</a>` : esc(k)}</td><td>${esc(Number(v.rows ?? v.count ?? 0).toLocaleString("en-US"))}</td><td>${esc(String(v.fetched_at || "").slice(0, 10))}</td></tr>`);
+  const rows = Object.entries(s).map(([k, v]) => {
+    const name = esc(v.label || k);
+    const link = v.source_url ? `<a href="${esc(v.source_url)}">${name}</a>` : name;
+    const skipped = v.skipped && v.skipped.imprecise_location ? ` (${esc(Number(v.skipped.imprecise_location).toLocaleString("en-US"))} more left out: located only to a city, ZIP code or street)` : "";
+    return `<tr><td>${link}</td><td>${esc(Number(v.row_count ?? 0).toLocaleString("en-US"))}${skipped}</td><td>${esc(String(v.fetched_at || "").slice(0, 10))}</td></tr>`;
+  });
   document.getElementById("sources").innerHTML = rows.join("");
 }).catch(() => { document.getElementById("sources").innerHTML = '<tr><td colspan="3">Not available right now.</td></tr>'; });

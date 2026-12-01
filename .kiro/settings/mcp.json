@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "haunts": {
+      "command": "python3",
+      "args": ["mcp/haunts_mcp.py"]
+    }
+  }
+}

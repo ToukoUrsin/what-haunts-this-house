@@ -147,6 +147,16 @@ class TestHealthz(TestServer):
 
 
 class TestHauntsErrors(TestServer):
+    def test_static_path_traversal_is_404(self):
+        for path in ("/static/../server/server.py", "/static/%2e%2e/server/server.py", "/static/..%2fdata/numbers.json"):
+            conn = http.client.HTTPConnection("127.0.0.1", self._port, timeout=10)
+            conn.request("GET", path)
+            resp = conn.getresponse()
+            body = resp.read()
+            conn.close()
+            self.assertEqual(resp.status, 404, path)
+            self.assertNotIn(b"ThreadingHTTPServer", body)
+
     def test_400_on_empty_input(self):
         status, body = self._get("/api/haunts")
         self.assertEqual(status, 400)
@@ -193,7 +203,7 @@ class TestHauntsSuccess(TestServer):
     # server.py does `from fema import query_flood` so the name lives in server's namespace
     _FEMA_PATCH = "server.query_flood"
 
-    def _flood_mock(self, lat, lon):
+    def _flood_mock(self, lat, lon, **kw):
         from fema import FloodResult
         return FloodResult(status="outside_sfha", zone="X", source_url="https://example.com")
 
@@ -242,6 +252,21 @@ class TestHauntsSuccess(TestServer):
             for layer in body["haunts"]:
                 dists = [r["distance_m"] for r in layer["records"]]
                 self.assertEqual(dists, sorted(dists))
+
+    def test_flood_later_skips_fema(self):
+        with unittest.mock.patch(self._FEMA_PATCH, side_effect=AssertionError("FEMA must not be called")):
+            status, body = self._get("/api/haunts?lat=37.775&lon=-122.419&flood=later")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["flood"]["status"], "pending")
+            self.assertIsInstance(body["haunts"], list)
+
+    def test_flood_endpoint(self):
+        with unittest.mock.patch(self._FEMA_PATCH, side_effect=self._flood_mock):
+            status, body = self._get("/api/flood?lat=37.775&lon=-122.419")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["status"], "outside_sfha")
+            status, body = self._get("/api/flood?lat=nope&lon=1")
+            self.assertEqual(status, 400)
 
     def test_nearest_has_all_layers(self):
         with unittest.mock.patch(self._FEMA_PATCH, side_effect=self._flood_mock):

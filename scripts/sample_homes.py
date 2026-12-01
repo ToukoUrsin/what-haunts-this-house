@@ -6,7 +6,12 @@ from the US DOT National Address Database (NAD) text file on stdin.
 The NAD zip uses Deflate64, so stream it with 7z:
     7z e -so data/raw/nad.zip 'TXT/*.txt' | python3 scripts/sample_homes.py
 
-Only rows with Addr_Type == RESIDENTIAL are eligible. We keep only latitude,
+--scope residential (default): only rows with Addr_Type == RESIDENTIAL.
+Few states fill in Addr_Type, so that sample covers only those states.
+--scope addresses: every row except ones whose free-text type names a
+non-residential use (commercial, industrial, educational, government, retail,
+vacant land, ...; see NON_RESIDENTIAL). Most rows are typed UNKNOWN and are kept. This
+covers every state in the NAD. We keep only latitude,
 longitude and state (no street address) for privacy.
 
 Method: one pass with reservoir sampling (Algorithm R, seed 20261201) over
@@ -24,12 +29,18 @@ import csv
 import io
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 OUT_PATH = ROOT / "data" / "sample_homes.csv"
 NEEDLE = b",RESIDENTIAL,"
+# Addr_Type is free text per state ("UNKNOWN", "RESIDENCE", "SINGLE FAMILY", "COMMERCIAL", codes...).
+# --scope addresses drops a row only when its type names a non-residential use.
+NON_RESIDENTIAL = re.compile(r"COMMER|INDUST|EDUCAT|SCHOOL|BUSINESS|RETAIL|OFFICE|WAREHOUSE|HOTEL|GOVERN|UTIL|STORE|"
+                             r"STORAGE|SHOPPING|INSTITUT|AGRICULT|LANDMARK|ATTRACTION|CHURCH|COMMUNICATION|COM_|"
+                             r"VACANT|RAW LAND|UNIMPROVED|PARCEL|^LAND$|OUTDOORS|GATHERING|HIGHWAY")
 
 
 def main():
@@ -37,6 +48,8 @@ def main():
     ap.add_argument("--n", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=20261201)
     ap.add_argument("--out", default=str(OUT_PATH))
+    ap.add_argument("--scope", choices=["residential", "addresses"], default="residential")
+    ap.add_argument("--oversample", type=int, default=3)
     args = ap.parse_args()
     if sys.stdin.isatty():
         sys.exit("Usage: 7z e -so data/raw/nad.zip 'TXT/*.txt' | python3 scripts/sample_homes.py")
@@ -48,12 +61,13 @@ def main():
         if need not in col:
             sys.exit(f"NAD header is missing {need}: {header[:12]}...")
 
-    k = args.n * 3
+    k = args.n * args.oversample
+    needle = NEEDLE if args.scope == "residential" else None
     rng = random.Random(args.seed)
     reservoir, seen, total = [], 0, 0
     for line in src:
         total += 1
-        if NEEDLE not in line:
+        if needle and needle not in line:
             continue
         if seen < k:
             reservoir.append(line)
@@ -63,13 +77,18 @@ def main():
                 reservoir[j] = line
         seen += 1
         if total % 10_000_000 == 0:
-            print(f"  {total:,} lines read, {seen:,} candidate residential", file=sys.stderr, flush=True)
+            print(f"  {total:,} lines read, {seen:,} candidates", file=sys.stderr, flush=True)
 
     rows = []
+    types = __import__("collections").Counter()
     for raw in reservoir:
         try:
             r = next(csv.reader(io.StringIO(raw.decode("utf-8", "replace"))))
-            if r[col["Addr_Type"]].strip().upper() != "RESIDENTIAL":
+            t = r[col["Addr_Type"]].strip().upper()
+            types[t or "(blank)"] += 1
+            if args.scope == "residential" and t != "RESIDENTIAL":
+                continue
+            if args.scope == "addresses" and NON_RESIDENTIAL.search(t):
                 continue
             lat, lon = float(r[col["Latitude"]]), float(r[col["Longitude"]])
         except (ValueError, IndexError, StopIteration):
@@ -88,9 +107,11 @@ def main():
         w = csv.writer(f)
         w.writerow(["lat", "lon", "state"])
         w.writerows(rows)
-    meta = {"nad_lines": total, "residential_candidates": seen, "sample_size": len(rows), "seed": args.seed,
-            "states_in_sample": len({r[2] for r in rows})}
-    (out.parent / "sample_homes.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    meta = {"nad_lines": total, "residential_candidates": seen, "sample_size": len(rows), "seed": args.seed, "scope": args.scope,
+            "states_in_sample": len({r[2] for r in rows}),
+            "addr_type_in_reservoir": dict(types.most_common()),
+            "rows_by_state": dict(sorted(__import__("collections").Counter(r[2] for r in rows).items()))}
+    out.with_suffix(".meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"Wrote {len(rows)} rows to {out}; {json.dumps(meta)}", file=sys.stderr)
 
 

@@ -116,7 +116,7 @@ def find_haunts(lat: float, lon: float) -> HauntResult
 
 7. **Cemeteries** — R\*Tree range query within bbox bounding 200 m, filter by distance ≤ 200 m. Tagged as non-hazard in result.
 
-8. **FEMA flood** — Async HTTP call to FEMA NFHL REST API with 3 s timeout. Returns zone designation string or timeout sentinel.
+8. **FEMA flood** — HTTP call to the FEMA NFHL flood zones with a 4.5 s timeout, through Esri Living Atlas' copy of the layer (USA Flood Hazard Areas) because hazards.fema.gov resets connections from Fly. Inside = SFHA_TF "T". Returns zone designation string or timeout sentinel.
 
 All DB steps run synchronously; FEMA runs concurrently with steps 1–7 using `threading.Thread` so the DB query and network call overlap.
 
@@ -206,7 +206,7 @@ All error bodies are JSON with a single `"error"` key containing a machine-reada
 ## Error handling
 
 - **Census Geocoder timeout** (10 s): return `502 geocoder_unavailable`. Do not fall back silently.
-- **FEMA timeout** (3 s): return `200` with `flood.status = "timeout"`. The partial result (all DB layers) is still useful.
+- **FEMA timeout** (4.5 s): return `200` with `flood.status = "timeout"`. The partial result (all DB layers) is still useful.
 - **DB read error**: return `500 internal_error` and log the exception server-side. Never surface a stack trace to the client.
 - **Malformed address string**: pass to Census Geocoder as-is; return its result. If it matches, proceed; if not, return `404 address_not_found`.
 

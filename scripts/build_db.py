@@ -256,7 +256,19 @@ def nice_name(s):
         return None
     if s.upper() != s:
         return s
-    return " ".join(w[:1].upper() + w[1:].lower() for w in s.split(" "))
+    def word(m):
+        w = m.group(0)
+        if w[0].isdigit():
+            return w.lower()
+        # Keep acronyms (no vowels: PCBS, USN, NJ) upper-case, except street and title abbreviations.
+        if w in ACRONYMS or (len(w) >= 2 and not re.search(r"[AEIOUY]", w) and w not in KEEP_TITLE):
+            return w
+        return w.capitalize()
+    return re.sub(r"[A-Za-z0-9][A-Za-z0-9']*", word, s)
+
+
+ACRONYMS = {"US", "USA", "USN", "USAF", "USMC", "USS", "EPA", "DOD", "DOE", "AFB", "NAS", "USACE", "FUDS", "UST", "LUST", "VA", "IA", "GA", "CA", "FL", "KY", "MI", "NV", "NH", "NM", "NY", "ND", "NC", "SD", "SC", "TN", "TX", "UT", "VT", "WA", "WV", "WI", "WY", "MN", "MS", "MD", "MT", "NJ", "RI", "CT", "KS", "AZ", "AR", "AK", "IL", "NE"}
+KEEP_TITLE = {"STN", "ST", "RD", "DR", "HWY", "BLVD", "PKWY", "LN", "CT", "MT", "FT", "JR", "SR", "MR", "MRS", "MS", "DBA", "NW", "NE", "SW", "SE", "N", "S", "W"}
 
 
 IMPRECISE_MATCH = {"Locality", "Postal", "PostalExt", "PostalLoc", "Fail", "StreetName"}
@@ -607,6 +619,8 @@ def write_sources(counts: dict) -> None:
     }
     out = {}
     for key, info in layers.items():
+        if key == "cemeteries" and not counts.get(key):
+            continue  # cemetery layer not shipped (no complete US source fetched)
         meta_name = info["file"].replace(".zip", ".jsonl")
         meta = load_meta(meta_name)
         out[key] = {

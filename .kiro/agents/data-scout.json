@@ -6,7 +6,8 @@
     "shell",
     "web",
     "web_fetch",
-    "write"
+    "write",
+    "@haunts"
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",

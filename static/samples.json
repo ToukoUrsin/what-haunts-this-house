@@ -1,0 +1,27 @@
+[
+ {
+  "label": "Hoboken, NJ: Train Terminal",
+  "lat": 40.735418,
+  "lon": -74.027573
+ },
+ {
+  "label": "Libby, MT: City Hall",
+  "lat": 48.384977,
+  "lon": -115.544335
+ },
+ {
+  "label": "Oil City, PA: Library",
+  "lat": 41.429155,
+  "lon": -79.711277
+ },
+ {
+  "label": "Salem, MA: City Hall",
+  "lat": 42.521993,
+  "lon": -70.89569
+ },
+ {
+  "label": "Los Angeles: City Hall",
+  "lat": 34.051623,
+  "lon": -118.245594
+ }
+]

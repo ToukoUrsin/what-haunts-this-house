@@ -20,7 +20,7 @@ data:
 sample:
 	@if ! command -v 7z >/dev/null 2>&1; then \
 		echo "ERROR: 7z not found. Install p7zip-full."; exit 1; fi
-	7z e -so data/raw/nad.zip 'TXT/*.txt' | $(PYTHON) scripts/sample_homes.py
+	7z e -so data/raw/nad.zip 'TXT/*.txt' | $(PYTHON) scripts/sample_homes.py --scope addresses
 
 ## Generate data/numbers.json (requires both DB and sample_homes.csv)
 numbers: $(DB) $(SAMPLE)

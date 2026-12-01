@@ -33,6 +33,8 @@ if str(_SCRIPT_DIR) not in sys.path:
 
 from geocode import AddressNotFound, GeocoderUnavailable, geocode
 from fema import query_flood
+
+FLOOD_LATER_TIMEOUT_S = 12
 from lookup import find_haunts, Record, HauntLayer
 
 ROOT = _SCRIPT_DIR.parent
@@ -124,6 +126,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._serve_file(STATIC_DIR / rel)
             elif path == "/api/haunts":
                 self._handle_haunts(params)
+            elif path == "/api/flood":
+                self._handle_flood(params)
             elif path == "/api/numbers":
                 self._handle_numbers()
             elif path == "/api/sources":
@@ -173,6 +177,24 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "coordinates outside supported range"})
                 return
 
+        # flood=later: the page asks /api/flood separately so slow flood maps never hold up the result
+        if params.get("flood", "") == "later":
+            try:
+                conn = get_conn()
+                haunt_result = find_haunts(lat, lon, conn, address_used=address_used)
+            except Exception:
+                traceback.print_exc()
+                self._json(500, {"error": "internal_error"})
+                return
+            self._json(200, {
+                "query": {"lat": haunt_result.lat, "lon": haunt_result.lon, "address_used": haunt_result.address_used},
+                "haunts": [haunt_layer_to_dict(h) for h in haunt_result.haunts],
+                "flood": {"status": "pending", "zone": None, "source_url": ""},
+                "nearest": haunt_result.nearest,
+                "empty": haunt_result.empty,
+            })
+            return
+
         # Run DB queries and FEMA concurrently
         flood_result = [None]
         flood_error = [None]
@@ -218,6 +240,23 @@ class Handler(BaseHTTPRequestHandler):
             "empty": haunt_result.empty,
         }
         self._json(200, body)
+
+    # ---- /api/flood --------------------------------------------------------
+
+    def _handle_flood(self, params: dict):
+        coords = parse_lat_lon({"lat": params.get("lat", "").strip(), "lon": params.get("lon", "").strip()})
+        if coords is None:
+            self._json(400, {"error": "invalid lat/lon"})
+            return
+        lat, lon = coords
+        if not coords_in_range(lat, lon):
+            self._json(400, {"error": "coordinates outside supported range"})
+            return
+        try:
+            f = query_flood(lat, lon, timeout=FLOOD_LATER_TIMEOUT_S)
+            self._json(200, {"status": f.status, "zone": f.zone, "source_url": f.source_url})
+        except Exception:
+            self._json(200, {"status": "error", "zone": None, "source_url": ""})
 
     # ---- /api/numbers ------------------------------------------------------
 
