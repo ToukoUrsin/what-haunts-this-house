@@ -15,6 +15,8 @@
           font: 15px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
   .term .tool { color: #9aa3b5; }
   .term .tool.done::after { content: "  ✓"; color: #7fc58f; }
+  .term .tool.fail::after { content: "  ✗"; color: #ff8a7a; }
+  .term .failed { color: #ff8a7a; }
   .term .hook { color: #17191f; background: #f3cd55; padding: 1px 8px; border-radius: 4px; font-weight: 600; }
   .term b { color: #f3cd55; font-weight: 700; }
   .term code { color: #b9d3ff; }
@@ -83,6 +85,7 @@ function paint(text) {
   const out = []; const open = [];
   for (const line of text.split(/\r?\n/)) {
     if (/^\[tool\] status: (Pending|InProgress)/.test(line)) continue;
+    if (/^\[tool\] status: Failed/.test(line)) { const i = open.shift(); if (i !== undefined) out[i] = out[i].replace('class="tool"', 'class="tool fail"'); out.push('<span class="failed">' + esc(line.replace(/^\[tool\] status: /, "")) + "</span>"); continue; }
     if (/^\[tool\] status: Completed/.test(line)) { const i = open.shift(); if (i !== undefined) out[i] = out[i].replace('class="tool"', 'class="tool done"'); continue; }
     if (/^\[tool\] /.test(line)) { open.push(out.length); out.push('<span class="tool">' + esc(line) + "</span>"); continue; }
     if (/^\[sandbox\]/.test(line)) continue;
