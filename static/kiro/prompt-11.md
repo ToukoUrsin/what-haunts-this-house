@@ -1,0 +1,1 @@
+Use the haunts MCP server's haunts_lookup tool (do not read any files or run any shell commands) to look up the Libby, Montana City Hall sample spot at latitude 48.384977, longitude -115.544335. Then list what it returns: each kind of record, the nearest record's name and distance, and whether any leaking tank case is open. Answer in under 120 words.

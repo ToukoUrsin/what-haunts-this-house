@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiro run replay · What Haunts This House</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .replay { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+  .replay h1 { font-weight: 800; font-stretch: 75%; text-transform: uppercase; font-size: 30px; margin: 0 0 6px; }
+  .replay .meta { color: #5d574e; margin: 0 0 14px; font-size: 15px; }
+  .replay details { margin: 0 0 14px; font-size: 15px; }
+  .replay details pre { white-space: pre-wrap; background: #f3efe6; padding: 12px; border-radius: 6px; font-size: 13px; max-height: 40vh; overflow: auto; }
+  .term { background: #17191f; color: #e9e6df; border-radius: 10px; padding: 18px 20px; height: 70vh; overflow: auto;
+          font: 15px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .term .tool { color: #9aa3b5; }
+  .term .tool.done::after { content: "  ✓"; color: #7fc58f; }
+  .term .hook { color: #17191f; background: #f3cd55; padding: 1px 8px; border-radius: 4px; font-weight: 600; }
+  .term b { color: #f3cd55; font-weight: 700; }
+  .term code { color: #b9d3ff; }
+  .term .cursor { display: inline-block; width: .6em; height: 1.1em; background: #e9e6df; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+  .bar button { font: inherit; padding: 6px 12px; border: 1.5px solid #1c1a17; background: #fdfcf9; border-radius: 6px; cursor: pointer; }
+  .bar span { color: #5d574e; font-size: 14px; }
+  body.film .replay { max-width: none; padding: 28px 40px; }
+  body.film .bar, body.film details, body.film .foot { display: none; }
+  body.film .term { height: calc(100vh - 150px); font-size: 22px; }
+</style>
+</head>
+<body>
+<main class="replay">
+  <h1 id="title">Kiro run</h1>
+  <p class="meta">Recordings: <a href="?run=9">run 9, nine review fixes</a> · <a href="?run=11">run 11, MCP lookup</a> · <a href="?run=10">run 10, honesty gate catch</a></p>
+  <p class="meta" id="meta"></p>
+  <details><summary>The prompt Kiro was given (written by Claude)</summary><pre id="prompt"></pre></details>
+  <div class="bar"><button id="play">Replay</button><button id="all">Show all</button><span id="speed"></span></div>
+  <div class="term" id="term" aria-live="off"></div>
+</main>
+<footer class="foot"><a href="/built">How it was built</a><a href="/">Back to the house</a></footer>
+<script>
+const RUNS = {
+  "9": { title: "Kiro run 9: nine review fixes", date: "1 Dec 2026", cast: "/static/kiro/run-9.cast", prompt: "/static/kiro/prompt-9.md",
+    notes: [[55.9, "Hook: spec sync ran here (requirements.md changed)"], [686.2, "Hook: honesty gate ran here when the turn ended"]] },
+  "11": { title: "Kiro run 11: asking the data through MCP", date: "1 Dec 2026", cast: "/static/kiro/run-11.cast", prompt: "/static/kiro/prompt-11.md",
+    notes: [[11.88, "Hook: honesty gate ran here when the turn ended (it passed, so Kiro had nothing to fix)"]] },
+  "10": { title: "Kiro run 10: an MCP lookup, and the honesty gate catching a line", date: "1 Dec 2026", fix: "The coordinates in this prompt are about 1 km from Libby City Hall, so the answer differs from the City Hall sample on the site. Run 11 repeats it at the sample's coordinates.", cast: "/static/kiro/run-10.cast", prompt: "/static/kiro/prompt-10.md",
+    notes: [[10.95, "Hook: honesty gate ran here when the turn ended and flagged a line in index.html"]] },
+};
+const q = new URLSearchParams(location.search);
+const run = RUNS[q.get("run")] || RUNS["9"];
+const speed = Math.max(1, Math.min(60, parseFloat(q.get("speed")) || 4));
+const gap = Math.max(0.05, Math.min(5, parseFloat(q.get("gap")) || 0.5));
+if (q.get("film") === "1") document.body.classList.add("film");
+document.getElementById("title").textContent = run.title;
+document.getElementById("meta").textContent = "Kiro CLI, non-interactive, " + run.date + ". Replayed from the asciinema recording of the terminal. Pauses longer than " + gap + " s are cut and it plays " + speed + "x faster; tool status lines are folded into a check mark. The CLI does not print hook runs, so the hook lines come from Kiro's own session log, at the time it logged them.";
+document.getElementById("speed").textContent = speed + "x, pauses cut to " + gap + " s";
+if (run.fix) document.getElementById("meta").textContent += " " + run.fix;
+fetch(run.prompt).then((r) => r.text()).then((t) => { document.getElementById("prompt").textContent = t; });
+
+const term = document.getElementById("term");
+let events = [], timer = null;
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+
+function paint(text) {
+  const out = []; const open = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\[tool\] status: (Pending|InProgress)/.test(line)) continue;
+    if (/^\[tool\] status: Completed/.test(line)) { const i = open.shift(); if (i !== undefined) out[i] = out[i].replace('class="tool"', 'class="tool done"'); continue; }
+    if (/^\[tool\] /.test(line)) { open.push(out.length); out.push('<span class="tool">' + esc(line) + "</span>"); continue; }
+    if (/^\[sandbox\]/.test(line)) continue;
+    if (line.startsWith("\u0000")) { out.push('<span class="hook">' + esc(line.slice(1)) + "</span>"); continue; }
+    out.push(inline(line));
+  }
+  return out.join("\n");
+}
+function show(upto) {
+  const text = events.slice(0, upto).map((e) => e[2]).join("");
+  term.innerHTML = paint(text) + '<span class="cursor"></span>';
+  term.scrollTop = term.scrollHeight;
+}
+function play() {
+  clearTimeout(timer);
+  let i = 0, last = 0;
+  const step = () => {
+    show(i);
+    if (i >= events.length) return;
+    const dt = Math.min(events[i][0] - last, gap) / speed;
+    last = events[i][0]; i++;
+    timer = setTimeout(step, dt * 1000);
+  };
+  step();
+}
+fetch(run.cast).then((r) => r.text()).then((t) => {
+  events = t.trim().split("\n").slice(1).map((l) => JSON.parse(l)).filter((e) => e[1] === "o");
+  for (const [t, text] of run.notes || []) events.push([t, "o", "\r\n\u0000" + text + "\r\n"]);
+  events.sort((a, b) => a[0] - b[0]);
+  if (q.get("at") === "end") show(events.length); else play();
+});
+document.getElementById("play").onclick = play;
+document.getElementById("all").onclick = () => { clearTimeout(timer); show(events.length); };
+</script>
+</body>
+</html>

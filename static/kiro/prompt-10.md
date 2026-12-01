@@ -1,0 +1,1 @@
+Use the haunts MCP server's haunts_lookup tool (do not read any files or run any shell commands) to look up Libby, Montana City Hall at latitude 48.3889, longitude -115.5560. Then list what it returns: each kind of record, the nearest record's name and distance, and whether any leaking tank case is open. Answer in under 120 words.

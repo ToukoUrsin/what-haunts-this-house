@@ -137,6 +137,8 @@ def main():
 <main class="doc">
   <h1>How it was built</h1>
   <p>Built by Touko Ursin with AI agents: Kiro (Kiro CLI, free tier) and Claude (Claude Code). This page is generated from the repository's <a href="{REPO}/tree/main/.kiro"><code>.kiro</code></a> folder and README by <code>scripts/build_built_page.py</code>, so it shows what is in the repo.</p>
+  <h2>Watch Kiro work</h2>
+  <p>Replays of the terminal recordings of three Kiro CLI runs, with the prompt each one was given: <a href="/static/kiro/replay.html?run=9">run 9</a>, where Kiro took nine fixes from two outside reviews, wrote them into the spec, built them and ran its tests; <a href="/static/kiro/replay.html?run=11">run 11</a>, where it answers a lookup through the MCP server; and <a href="/static/kiro/replay.html?run=10">run 10</a>, where the honesty gate flagged a line and Kiro checked it.</p>
   <h2>The spec</h2>
   <p>Kiro turned a one-page brief into a spec: {n_us} user stories with {n_ac} acceptance criteria in EARS notation, a design, and a task list ({done} tasks done, {todo} open, {removed} removed with the dropped brownfield and cemetery layers).</p>
   <table class="rules"><tbody>{spec_rows}</tbody></table>
@@ -149,7 +151,7 @@ def main():
   <h2>Custom agents</h2>
   <table class="rules"><tbody>{agents()}</tbody></table>
   <h2>MCP</h2>
-  <p>An MCP server over the same database the site uses: {servers}, with tools {mcp_tools}. Kiro agents call it to look up an address or check a dataset's source.</p>
+  <p>An MCP server over the same database the site uses: {servers}, with tools {mcp_tools}. Kiro agents call it to look up an address or check a dataset's source (<a href="/static/kiro/replay.html?run=11">see a recorded call</a>).</p>
   <h2>Tests</h2>
   <p>{n_tests} tests, {n_pbt} of them Hypothesis property tests of the distance and polygon rules.</p>
   <h2>Who did what</h2>
