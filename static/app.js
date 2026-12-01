@@ -219,7 +219,7 @@ function openSheet(k, recs, floodUnknown) {
       if (k === "ust") bits.push(tankStatus(r));
       else if (r.status) bits.push(r.status);
       if (r.substance) bits.push(r.substance);
-      if (year(r.reported)) bits.push((k === "ust" ? "reported " : "since ") + year(r.reported));
+      if (year(r.reported)) bits.push((k === "ust" ? "reported " : k === "superfund" ? "listed " : "since ") + year(r.reported));
       const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : "date unknown";
       const url = r.source_url || r.url;
       const linkLabel = LINK_LABEL[k] || "Official record";
