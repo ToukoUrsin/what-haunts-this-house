@@ -8,7 +8,11 @@ SAMPLE := data/sample_homes.csv
 NUMBERS := data/numbers.json
 PORT   ?= 8080
 
-.PHONY: data sample numbers test serve check-honesty
+.PHONY: fetch data sample numbers test serve check-honesty
+
+## Fetch every public layer into data/raw/ (about 10 GB with the address database)
+fetch:
+	bash scripts/fetch_all.sh
 
 ## Build data/haunts.db from data/raw/
 data:
