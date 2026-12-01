@@ -314,7 +314,7 @@ def run(db_path: Path = _DB_PATH, port: int = 8080):
 
     # Warm up one connection to validate DB is readable
     test_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    test_conn.execute("SELECT count(*) FROM ust").fetchone()
+    test_conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()  # cheap: a full count reads the whole cold disk
     test_conn.close()
 
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
