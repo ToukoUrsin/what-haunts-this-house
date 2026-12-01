@@ -6,7 +6,7 @@ Type a US address and see the public hazard records near it that a home listing 
 
 ## The number
 
-**38%** of 2,000 randomly drawn US street addresses are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record (95 percent Wilson interval 35.9 to 40.2). A Superfund-only check with the same 1-mile rule finds 2.2%. A listing page on Zillow, Redfin or Realtor.com shows 0 of these records.
+Of 2,000 randomly drawn US street addresses, **8.6%** are within 1,500 ft of a leaking fuel tank case that is still open (95 percent Wilson interval 7.4 to 9.9), and **38%** are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record (35.9 to 40.2). A Superfund-only check with the same 1-mile rule finds 2.2%. Listing pages have no section for any of these.
 
 | Kind | Share of sample addresses | Rule |
 |---|---|---|
@@ -16,7 +16,7 @@ Type a US address and see the public hazard records near it that a home listing 
 | Orphaned oil or gas well (USGS) | 2.2% | within 1 km |
 | High radon geology (USGS) | 31.9% | inside an area USGS rates high (not in the headline) |
 
-6.8% of sample addresses have two or more of the four kinds, and 8.6% (7.4 to 9.9) are within 1,500 ft of a leaking tank case that is still open. All of these values are in [data/numbers.json](data/numbers.json), with the commit they were measured on (`git_commit`). `make numbers` takes about 20 seconds once the data is built.
+6.8% of sample addresses have two or more of the four kinds. All of these values are in [data/numbers.json](data/numbers.json), with the commit they were measured on (`git_commit`). `make numbers` takes about 20 seconds once the data is built.
 
 The sample: 2,000 addresses drawn with reservoir sampling (seed 20261201) from the US DOT National Address Database, release 24 (99,226,272 rows), leaving out addresses whose type names a non-home use (commercial, industrial, school, government, vacant land and the like). Most NAD addresses have no type, so some businesses remain. Not every state contributes to the NAD; the sample covers 46 states and territories. Only coordinates and the state are kept; that file is published as [data/sample_homes.csv](data/sample_homes.csv), so `make check-live` can rerun the count against the live site without the 10 GB fetch.
 
