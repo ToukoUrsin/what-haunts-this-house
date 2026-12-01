@@ -25,6 +25,8 @@
   .bar span { color: #5d574e; font-size: 14px; }
   body.film .replay { max-width: none; padding: 28px 40px; }
   body.film .bar, body.film details, body.film .foot { display: none; }
+  body.film .fprompt { color: #1c1a17; font-size: 20px; }
+  body.film .meta:first-of-type { display: none; }
   body.film .term { height: calc(100vh - 150px); font-size: 22px; }
 </style>
 </head>
@@ -40,7 +42,7 @@
 <footer class="foot"><a href="/built">How it was built</a><a href="/">Back to the house</a></footer>
 <script>
 const RUNS = {
-  "9": { title: "Kiro run 9: nine review fixes", date: "1 Dec 2026", cast: "/static/kiro/run-9.cast", prompt: "/static/kiro/prompt-9.md",
+  "9": { title: "Kiro run 9: nine review fixes", date: "1 Dec 2026", filmFrom: "Work spec-first", filmLabel: "Prompt by Claude, from two AI judges' reviews", fix: "The two \"outside reviewers\" in this prompt were two AI judge agents (Claude) using the live site, not people.", cast: "/static/kiro/run-9.cast", prompt: "/static/kiro/prompt-9.md",
     notes: [[55.9, "Hook: spec sync ran here (requirements.md changed)"], [686.2, "Hook: honesty gate ran here when the turn ended"]] },
   "11": { title: "Kiro run 11: asking the data through MCP", date: "1 Dec 2026", cast: "/static/kiro/run-11.cast", prompt: "/static/kiro/prompt-11.md",
     notes: [[11.88, "Hook: honesty gate ran here when the turn ended (it passed, so Kiro had nothing to fix)"]] },
@@ -56,7 +58,19 @@ document.getElementById("title").textContent = run.title;
 document.getElementById("meta").textContent = "Kiro CLI, non-interactive, " + run.date + ". Replayed from the asciinema recording of the terminal. Pauses longer than " + gap + " s are cut and it plays " + speed + "x faster; tool status lines are folded into a check mark. The CLI does not print hook runs, so the hook lines come from Kiro's own session log, at the time it logged them.";
 document.getElementById("speed").textContent = speed + "x, pauses cut to " + gap + " s";
 if (run.fix) document.getElementById("meta").textContent += " " + run.fix;
-fetch(run.prompt).then((r) => r.text()).then((t) => { document.getElementById("prompt").textContent = t; });
+const film = q.get("film") === "1";
+if (film) document.getElementById("meta").textContent = "Kiro CLI · " + run.date + " · terminal recording, replayed " + speed + "x with pauses cut · hook lines from Kiro's session log";
+fetch(run.prompt).then((r) => r.text()).then((t) => {
+  document.getElementById("prompt").textContent = t;
+  if (film) {
+    // Film: a short excerpt of the prompt. Run 9's opens with the review context, so start at the instruction and say who wrote it.
+    const from = run.filmFrom ? t.indexOf(run.filmFrom) : 0;
+    const body = t.slice(Math.max(0, from)).trim();
+    const p = document.createElement("p"); p.className = "meta fprompt";
+    p.textContent = (run.filmLabel || "Prompt") + ": " + (from > 0 ? "… " : "") + (body.length > 130 ? body.slice(0, 130).replace(/\s+\S*$/, "") + " …" : body);
+    document.getElementById("meta").after(p);
+  }
+});
 
 const term = document.getElementById("term");
 let events = [], timer = null;
