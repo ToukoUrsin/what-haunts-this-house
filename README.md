@@ -70,7 +70,7 @@ Nothing is synthetic. Fetch dates and per-layer counts are in [data/sources.json
 
 Built by Touko Ursin with AI agents (Claude) and Kiro, during Kiroween 2026.
 
-- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests.
+- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed; a later Kiro run brought the spec in line with the OpenStreetMap fallback), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests.
 - **Claude** (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the deployment and this README.
 
 MIT licensed.

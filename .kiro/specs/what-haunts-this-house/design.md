@@ -11,7 +11,8 @@ Browser
   │  GET /api/haunts?... → JSON hazard results
   ▼
 Python 3.12 stdlib HTTP server  (server/server.py)
-  ├── geocode.py          US Census Geocoder + FEMA NFHL (live HTTP)
+  ├── geocode.py          US Census Geocoder with OpenStreetMap Nominatim fallback (live HTTP)
+  ├── fema.py             FEMA NFHL live query (live HTTP)
   └── lookup.py           Spatial queries against SQLite R*Tree
 
 SQLite (data/haunts.db)
@@ -20,7 +21,7 @@ SQLite (data/haunts.db)
   └── Attribute tables        (record fields per layer)
 ```
 
-The server is a single process. It opens `haunts.db` read-only on startup and holds the connection for the lifetime of the process. Cold-start time is dominated by the FEMA geocoder call, not DB open.
+The server is a single process. It opens `haunts.db` read-only on startup and holds the connection for the lifetime of the process.
 
 ---
 
@@ -52,7 +53,7 @@ CREATE TABLE ust (
 );
 ```
 
-The same pattern applies to: `npl` (Superfund points), `fuds` (FUDS property points), `wells`, `cemeteries`.
+The same pattern applies to: `npl` (Superfund points), `fuds` (FUDS property points), `wells`.
 
 ### Polygon layers — point-in-polygon tables
 
@@ -81,7 +82,6 @@ The same pattern applies to `fuds_mrs_polygons` and `radon_polygons`. Radon poly
   "fuds_property_count": 4500,
   "well_count": 130121,
   "radon_high_zone_area_km2": 999999,
-  "cemetery_count": 12345,
   "proof_number_sample_size": 10000,
   "proof_number_pct_with_hazard": 42.3
 }
@@ -114,9 +114,11 @@ def find_haunts(lat: float, lon: float) -> HauntResult
 
 6. **Radon** — Polygon check only: candidate polygons whose bbox contains the point, then exact point-in-polygon test for zones where `GRP == 1` (high potential).
 
-7. **Cemeteries** — R\*Tree range query within bbox bounding 200 m, filter by distance ≤ 200 m. Tagged as non-hazard in result.
+7. **Radon** — Polygon check only: candidate polygons whose bbox contains the point, then exact point-in-polygon test for zones where `GRP == 1` (high potential).
 
-8. **FEMA flood** — HTTP call to the FEMA NFHL flood zones with a 4.5 s timeout, through Esri Living Atlas' copy of the layer (USA Flood Hazard Areas) because hazards.fema.gov resets connections from Fly. Inside = SFHA_TF "T". Returns zone designation string or timeout sentinel.
+8. **Cemeteries** — *(dropped for launch; code path present but layer ships empty and is hidden.)*
+
+9. **FEMA flood** — HTTP call to the FEMA NFHL flood zones with a 4.5 s timeout, through Esri Living Atlas' copy of the layer (USA Flood Hazard Areas) because hazards.fema.gov resets connections from Fly. Inside = SFHA_TF "T". Returns zone designation string or timeout sentinel.
 
 All DB steps run synchronously; FEMA runs concurrently with steps 1–7 using `threading.Thread` so the DB query and network call overlap.
 
@@ -159,7 +161,12 @@ Both forms are equivalent after geocoding. `lat`+`lon` skips the Census Geocoder
 
 ```json
 {
-  "query": {"lat": 37.7749, "lon": -122.4194, "address_used": "City Hall, San Francisco, CA"},
+  "query": {
+    "lat": 37.7749,
+    "lon": -122.4194,
+    "address_used": "City Hall, San Francisco, CA",
+    "geocoder": "census"
+  },
   "haunts": [
     {
       "layer": "ust",
@@ -187,7 +194,7 @@ Both forms are equivalent after geocoding. `lat`+`lon` skips the Census Geocoder
 }
 ```
 
-`haunts` is an empty array when no layer triggers; `empty` is `true`. The `flood` object is always present.
+`haunts` is an empty array when no layer triggers; `empty` is `true`. The `flood` object is always present. `query.geocoder` is `"census"` when the US Census Geocoder placed the address, `"osm"` when OpenStreetMap Nominatim placed it, and `null` when coordinates were supplied directly.
 
 #### Error responses
 
@@ -195,8 +202,8 @@ Both forms are equivalent after geocoding. `lat`+`lon` skips the Census Geocoder
 |---|---|---|
 | Neither `address` nor `lat`+`lon` supplied | `400` | `{"error": "address or lat+lon required"}` |
 | `lat` or `lon` out of US bounds (approx) | `400` | `{"error": "coordinates outside supported range"}` |
-| Address not found by Census Geocoder | `404` | `{"error": "address_not_found"}` |
-| Census Geocoder unreachable | `502` | `{"error": "geocoder_unavailable"}` |
+| Both geocoders find no match | `404` | `{"error": "address_not_found"}` |
+| Both geocoders unreachable | `502` | `{"error": "geocoder_unavailable"}` |
 | Internal error | `500` | `{"error": "internal_error"}` |
 
 All error bodies are JSON with a single `"error"` key containing a machine-readable slug.
@@ -205,10 +212,10 @@ All error bodies are JSON with a single `"error"` key containing a machine-reada
 
 ## Error handling
 
-- **Census Geocoder timeout** (8 s) or no match: ask OpenStreetMap Nominatim once (US only, house or street level, 1 request/s). The fallback is never silent: the result says "Address located with OpenStreetMap (© OpenStreetMap contributors)". If both fail, `404 address_not_found` or `502 geocoder_unavailable`.
-- **FEMA timeout** (4.5 s): return `200` with `flood.status = "timeout"`. The partial result (all DB layers) is still useful.
+- **Census Geocoder timeout** (8 s) or no match: fall back to OpenStreetMap Nominatim once (US only, house- or street-level, at most 1 request/s). The fallback is never silent: when OSM places the address `query.geocoder` is `"osm"` and the page shows "Address located with OpenStreetMap (© OpenStreetMap contributors)". If both geocoders find no match, return `404 address_not_found`. If both are unreachable, return `502 geocoder_unavailable`. *(US-1, AC 2, 4, 5)*
+- **FEMA timeout** (4.5 s): return `200` with `flood.status = "timeout"`. The partial result (all DB layers) is still useful. *(US-4, AC 18)*
 - **DB read error**: return `500 internal_error` and log the exception server-side. Never surface a stack trace to the client.
-- **Malformed address string**: pass to Census Geocoder as-is; return its result. If it matches, proceed; if not, return `404 address_not_found`.
+- **Malformed address string**: pass to Census Geocoder as-is; return its result. If it matches, proceed; if not, attempt OSM fallback, then return `404 address_not_found`.
 
 ---
 
