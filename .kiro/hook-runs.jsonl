@@ -1,0 +1,15 @@
+{"at": "2026-12-01T19:27:54.783Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T19:28:28.286Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T19:28:30.286Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T19:42:19.881Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T19:52:06.602Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T19:52:43.978Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T20:57:54.418Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T20:58:01.151Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T20:58:14.367Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T21:00:27.153Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T21:29:14.339Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T21:29:35.444Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T21:31:03.321Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T21:38:41.993Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T21:38:49.948Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}

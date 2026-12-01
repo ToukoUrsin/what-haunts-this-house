@@ -104,6 +104,7 @@ class Record:
     substance: Optional[str]
     source_url: Optional[str]
     dataset_date: Optional[str]
+    open: bool = False       # True iff status == "Open" (UST records)
 
 
 @dataclass
@@ -176,8 +177,11 @@ def _query_point_layer(conn, table, idx_table, lat, lon, radius_m):
 # ---------------------------------------------------------------------------
 
 def query_ust(conn: sqlite3.Connection, lat: float, lon: float) -> list:
-    """Return UST release records within 457 m, sorted by distance."""
-    return _query_point_layer(conn, "ust", "ust_idx", lat, lon, DIST_UST_M)
+    """Return UST release records within 457 m, sorted by distance. Each record has open=True iff status == 'Open'."""
+    recs = _query_point_layer(conn, "ust", "ust_idx", lat, lon, DIST_UST_M)
+    for r in recs:
+        r.open = (r.status == "Open")
+    return recs
 
 
 def query_npl(conn: sqlite3.Connection, lat: float, lon: float) -> list:
@@ -264,6 +268,9 @@ def query_wells(conn: sqlite3.Connection, lat: float, lon: float) -> list:
     return _query_point_layer(conn, "wells", "wells_idx", lat, lon, DIST_WELLS_M)
 
 
+RADON_REPORT_URL = "https://pubs.usgs.gov/publication/ofr93292"
+
+
 def query_radon(conn: sqlite3.Connection, lat: float, lon: float) -> list:
     """
     Return radon polygon records where the query point falls inside a GRP==1 (high) polygon.
@@ -286,7 +293,8 @@ def query_radon(conn: sqlite3.Connection, lat: float, lon: float) -> list:
             hits.append(Record(
                 name=name or desc, distance_m=0,
                 reported=None, status=None, substance=None,
-                source_url=source_url, dataset_date=dataset_date,
+                # The ArcGIS layer URL is not readable by a person; link the USGS report the map comes from.
+                source_url=RADON_REPORT_URL, dataset_date=dataset_date,
             ))
     return hits[:MAX_RECORDS_PER_LAYER]
 
@@ -346,12 +354,12 @@ def find_haunts(lat: float, lon: float, conn: sqlite3.Connection,
         result.haunts.append(HauntLayer(layer="cemetery", is_hazard=False, records=cem_recs))
 
     # Nearest records for every point layer (for empty-state context)
+    # Note: "cemetery" is NOT included per US-8, AC 34
     result.nearest = {
-        "ust":       _nearest_in_layer(conn, "ust",        "ust_idx",        lat, lon),
-        "superfund": _nearest_in_layer(conn, "npl",        "npl_idx",        lat, lon),
-        "fuds":      _nearest_in_layer(conn, "fuds",       "fuds_idx",       lat, lon),
-        "wells":     _nearest_in_layer(conn, "wells",      "wells_idx",      lat, lon),
-        "cemetery":  _nearest_in_layer(conn, "cemeteries", "cemeteries_idx", lat, lon),
+        "ust":       _nearest_in_layer(conn, "ust",   "ust_idx",   lat, lon),
+        "superfund": _nearest_in_layer(conn, "npl",   "npl_idx",   lat, lon),
+        "fuds":      _nearest_in_layer(conn, "fuds",  "fuds_idx",  lat, lon),
+        "wells":     _nearest_in_layer(conn, "wells", "wells_idx", lat, lon),
     }
 
     result.empty = len(result.haunts) == 0

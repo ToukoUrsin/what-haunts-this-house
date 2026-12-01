@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-01T21:01:16.726378+00:00",
-  "git_commit": "cf845bf",
-  "ust_release_count": 486825,
+  "generated_at": "2026-12-01T21:27:57.536527+00:00",
+  "git_commit": "df1bacd",
+  "ust_release_count": 481923,
   "npl_site_count": 1840,
   "npl_polygon_count": 1235,
   "fuds_property_count": 8837,
@@ -17,20 +17,20 @@
     "radon": 31.9
   },
   "per_layer_median_nearest_m": {
-    "ust": 245,
+    "ust": 246,
     "superfund": 978,
     "fuds": 1052,
     "wells": 481,
     "radon": 0
   },
-  "homes_with_any_hazard": 762,
-  "share_any_hazard_pct": 38.1,
+  "homes_with_any_hazard": 761,
+  "share_any_hazard_pct": 38.0,
   "share_any_hazard_ci95_pct": [
-    36.0,
+    35.9,
     40.2
   ],
   "share_two_plus_kinds_pct": 6.8,
-  "share_any_hazard_incl_radon_pct": 58.2,
+  "share_any_hazard_incl_radon_pct": 58.1,
   "states_in_sample": 46,
   "baselines": {
     "listing_page": {

@@ -1,6 +1,6 @@
 # What Haunts This House
 
-Type a US address and see the public hazard records near it that a home listing leaves out: leaking fuel tanks, Superfund sites, old military land, orphaned oil and gas wells, high-radon geology and FEMA flood zones. Each kind of record is a ghost in a window of a drawn house, and every ghost links to its official record.
+Type a US address and see the public hazard records near it that a home listing leaves out: leaking fuel tanks, Superfund sites, old military land, orphaned oil and gas wells, high-radon geology and FEMA flood zones. Each kind of record is a ghost in a window of a drawn house, and every ghost links to where its record comes from: the EPA site page, the agency's data row or the USGS report.
 
 **Live:** https://hk-kiroween.fly.dev  ·  **How we check:** https://hk-kiroween.fly.dev/methods
 
@@ -29,7 +29,7 @@ make fetch     # ~10 GB into data/raw/: EPA, USACE, USGS ArcGIS layers + the NAD
 make data      # data/haunts.db (SQLite R*Tree), data/sources.json
 make sample    # data/sample_homes.csv (needs 7z: the NAD zip is Deflate64)
 make numbers   # data/numbers.json
-make test      # 54 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
+make test      # 57 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
 make serve     # http://localhost:8080
 ```
 
@@ -48,7 +48,7 @@ The government layers change over time, so a fresh fetch can move the number sli
 
 | Layer | Records | Source |
 |---|---|---|
-| Leaking underground storage tanks | 486,825 | EPA UST Finder. Records with no coordinates or only a town, ZIP or street-level location are left out (44,485). |
+| Leaking underground storage tanks | 481,923 | EPA UST Finder. Left out: 43,598 located only to a town, ZIP code or street, 887 with no coordinates, and 4,902 that sit on one shared point with records from other towns (a default location, not a real one). 65,987 of the kept records are open cases. |
 | Superfund NPL sites | 1,840 points, 1,235 boundaries | EPA |
 | Formerly Used Defense Sites | 8,837 properties, 1,646 munitions response areas | US Army Corps of Engineers |
 | Orphaned oil and gas wells | 130,121 | USGS Documented Unplugged Orphaned Oil and Gas Well dataset (from state regulators) |
@@ -62,15 +62,16 @@ Nothing is synthetic. Fetch dates and per-layer counts are in [data/sources.json
 
 - Distance is not exposure. A record nearby does not mean a home is affected; no record does not mean it is clear.
 - Agency coordinates can be off by a block or more.
+- A few large Superfund sites, such as Tar Creek in Oklahoma, have no published boundary, so only their point and the 1-mile rule are used.
 - The radon map is 1993 geology at state-map scale: it says where to test first, not what a home measures.
 - Brownfields, dry cleaners and state-only lists are not included. A cemetery layer was planned and dropped because no complete US source could be fetched in time.
-- If the flood map does not answer within 12 seconds, the flood window shows a question mark and links to FEMA's Map Service Center.
+- If the flood map does not answer within 4.5 seconds (the initial call), the page asks separately via `/api/flood` with a 12-second timeout. If that also times out, the flood window shows a question mark and links to FEMA's Map Service Center.
 
 ## Built with Kiro
 
 Built by Touko Ursin with AI agents (Claude) and Kiro, during Kiroween 2026.
 
-- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed; a later Kiro run brought the spec in line with the OpenStreetMap fallback), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests.
-- **Claude** (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the deployment and this README.
+- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed; Kiro's own logs show 8 spec-sync runs and 7 honesty-gate runs, exported to [.kiro/hook-runs.jsonl](.kiro/hook-runs.jsonl)), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests. After two outside reviews, Kiro also updated the spec and added the address check, the OpenStreetMap house-number guard, open and closed tank cases, the link labels and the fixes to its own honesty hook.
+- **Claude** (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the last parts of the review fixes when Kiro's run stopped (markup in addresses, failing tests), the deployment and this README.
 
 MIT licensed.

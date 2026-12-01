@@ -80,6 +80,7 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
     any_hazard_incl_radon_count = 0
     two_plus_kinds = 0
     states = set()
+    open_tank_count = 0  # addresses within 457 m of at least one Open UST case
 
     for lat, lon, _state in homes:
         result = find_haunts(lat, lon, conn)
@@ -93,6 +94,13 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
                 # nearest distance for this layer
                 if layer_obj.records:
                     distances[lname].append(layer_obj.records[0].distance_m)
+
+        # Count open tank cases
+        for layer_obj in result.haunts:
+            if layer_obj.layer == "ust":
+                if any(getattr(r, "open", False) or r.status == "Open" for r in layer_obj.records):
+                    open_tank_count += 1
+                break
 
         states.add(_state)
         if len(layer_names & hazard_layers) >= 2:
@@ -139,6 +147,8 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
         "share_two_plus_kinds_pct": share(two_plus_kinds),
         "share_any_hazard_incl_radon_pct": pct_hazard_incl_radon,
         "states_in_sample": len(states),
+        "share_open_tank_case_pct": share(open_tank_count),
+        "share_open_tank_case_ci95_pct": wilson(open_tank_count, n),
         "baselines": {
             "listing_page": {
                 "what": "Records of these four kinds shown on a Zillow, Redfin or Realtor.com listing page",

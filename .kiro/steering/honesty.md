@@ -16,7 +16,7 @@ These rules apply to every piece of copy, every UI card, every error message, an
 
 4. **Synthetic content is labelled.** Anything illustrative, estimated, or not from a source record must be labelled as such at the point of display. Sample addresses are public buildings (libraries, city halls); never private homes or addresses that could identify a resident.
 
-5. **Timeouts are disclosed.** If the FEMA NFHL live query does not respond within 3 s, the UI says "Flood zone status unavailable — FEMA did not respond in time" rather than silently omitting the flood layer or showing a default.
+5. **Timeouts are disclosed.** The initial `/api/haunts` call queries FEMA with a **4.5 s timeout** (`FEMA_TIMEOUT_S`). The follow-up `/api/flood` call uses a **12 s timeout** (`FLOOD_LATER_TIMEOUT_S`). If that also times out, the UI says "Flood zone status unavailable — FEMA did not respond in time" rather than silently omitting the flood layer or showing a default.
 
 6. **Empty state is honest.** When no hazard is found, the app names the nearest record of each type (even if outside the trigger distance) so the user knows the search ran and found something, not nothing.
 

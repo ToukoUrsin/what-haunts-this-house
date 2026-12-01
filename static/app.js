@@ -38,6 +38,16 @@ const LAYERS = {
 const ALIAS = { npl: "superfund", npl_boundary: "superfund", npl_polygons: "superfund", lust: "ust", fuds_mrs: "fuds", well: "wells", orphaned_wells: "wells", cemeteries: "cemetery", radon_high: "radon" };
 const layerOf = (k) => ALIAS[k] || k;
 
+// Source link labels per layer (US-8, AC 36)
+const LINK_LABEL = {
+  superfund: "EPA site page",
+  ust: "Agency data row",
+  wells: "Agency data row",
+  fuds: "USACE FUDS data",
+  radon: "USGS radon report",
+  flood: "FEMA flood map",
+};
+
 function dist(m) {
   if (m == null) return "";
   if (m <= 1) return "the address is inside the mapped area";
@@ -105,7 +115,11 @@ function residentItem(k, recs) {
   const L = LAYERS[k], r = recs[0];
   const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (r.name || r.area_name || "High radon potential area") : (r.name || r.label || L.kind);
   const bits = [];
-  if (year(r.reported)) bits.push((k === "ust" ? "Reported " : "Since ") + year(r.reported));
+  if (k === "ust") {
+    const statusText = r.open ? "open case" : r.status === "Unkown" ? "Unknown" : (r.status && r.status !== "Open" ? r.status : "closed");
+    bits.push(statusText);
+  }
+  if (k !== "ust" && year(r.reported)) bits.push("Since " + year(r.reported));
   if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
   if (recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
   const li = document.createElement("li");
@@ -142,7 +156,8 @@ function render(data, where, keepMotion) {
     const entries = Object.entries(data.nearest || {}).map(([k, v]) => [layerOf(k), v]).filter(([k, v]) => LAYERS[k] && v);
     for (const [k, v] of entries) {
       const li = document.createElement("li");
-      li.innerHTML = `<span>${esc(LAYERS[k].kind)}</span><span>${esc(dist(v.distance_m))}</span>`;
+      const nameStr = v.name ? `${esc(v.name)}, ` : "";
+      li.innerHTML = `<span>${esc(LAYERS[k].kind)}</span><span>${nameStr}${esc(dist(v.distance_m))}</span>`;
       near.append(li);
     }
     if (!entries.length) near.innerHTML = "<li><span>Nothing of any kind within 25 km (16 mi).</span></li>";
@@ -177,18 +192,21 @@ function openSheet(k, recs, floodUnknown) {
   const L = LAYERS[k];
   let html = `<h2 id="sheet-title">${esc(L.kind)}</h2>`;
   if (floodUnknown) {
-    html += `<p class="what">FEMA's flood map did not answer in time, so we can't say whether this address falls inside a flood zone. That silence is not the same as "outside."</p><div class="step"><b>What to do</b>Look the address up on FEMA's Flood Map Service Center to get the flood zone status directly.</div><p class="src"><a href="https://msc.fema.gov/portal/search" target="_blank" rel="noopener">FEMA Flood Map Service Center</a></p>`;
+    html += `<p class="what">FEMA's flood map did not answer in time, so we can't say whether this address falls inside a flood zone. That silence is not the same as "outside."</p><div class="step"><b>What to do</b>Look the address up on FEMA's Flood Map Service Center to get the flood zone status directly.</div><p class="src"><a href="https://msc.fema.gov/portal/search" target="_blank" rel="noopener">FEMA flood map</a></p>`;
   } else {
     html += `<p class="what">${esc(L.what)}</p><p class="what"><b>Shown when:</b> ${esc(L.rule)}.</p><ul class="records">`;
     for (const r of recs.slice(0, 12)) {
       const name = k === "flood" ? "FEMA zone " + (r.zone || "") : r.name || L.kind;
       const bits = [];
       if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
-      if (r.status) bits.push(r.status);
+      if (k === "ust") bits.push(r.open ? "open case" : r.status === "Unkown" ? "Unknown" : (r.status && r.status !== "Open" ? r.status : "closed"));
+      else if (r.status) bits.push(r.status);
       if (r.substance) bits.push(r.substance);
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : "since ") + year(r.reported));
+      const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : "date unknown";
       const url = r.source_url || r.url;
-      html += `<li><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Official record</a>` : ""}</li>`;
+      const linkLabel = LINK_LABEL[k] || "Official record";
+      html += `<li><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span><span class="meta date-fetched">${esc(dateLabel)}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel)}</a>` : ""}</li>`;
     }
     html += "</ul>";
     if (recs.length > 12) html += `<p class="meta">and ${recs.length - 12} more within the same distance.</p>`;
@@ -214,6 +232,7 @@ function showError(msg) { err.textContent = msg; err.hidden = !msg; }
 
 const MESSAGES = {
   address_not_found: "We couldn't find that address. Try street, city and state, like 100 Main St, Columbus, OH.",
+  address_incomplete: "Type a street address with a number and a city, like 100 Main St, Columbus, OH.",
   geocoder_unavailable: "The US Census address service isn't answering right now. Try again in a minute, or open one of the sample places below.",
   coordinates_outside_supported_range: "That location is outside the United States. We only hold US public records.",
   network: "We couldn't reach the server. Check your connection and try again.",

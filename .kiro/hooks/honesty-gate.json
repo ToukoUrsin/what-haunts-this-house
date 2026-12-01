@@ -7,7 +7,7 @@
       "trigger": "Stop",
       "action": {
         "type": "command",
-        "command": "python3 scripts/check_honesty.py 2>&1 | tail -20 || true"
+        "command": "python3 scripts/check_honesty.py 2>&1 | tail -20"
       }
     }
   ]

@@ -193,7 +193,7 @@ class TestHauntsErrors(TestServer):
             "server.geocode",
             side_effect=__import__("geocode").AddressNotFound("no match"),
         ):
-            status, body = self._get("/api/haunts?address=ZZZNOMATCH")
+            status, body = self._get("/api/haunts?address=1+ZZZNOMATCH+St%2C+Nowhere")
             self.assertEqual(status, 404)
             self.assertEqual(body["error"], "address_not_found")
 
@@ -202,9 +202,35 @@ class TestHauntsErrors(TestServer):
             "server.geocode",
             side_effect=__import__("geocode").GeocoderUnavailable("timeout"),
         ):
-            status, body = self._get("/api/haunts?address=anything")
+            status, body = self._get("/api/haunts?address=1+Main+St%2C+Anytown")
             self.assertEqual(status, 502)
             self.assertEqual(body["error"], "geocoder_unavailable")
+
+    def test_400_address_incomplete(self):
+        """No house number, no city or ZIP, or over 200 characters: 400 before any geocoder call (AC 7)."""
+        with unittest.mock.patch("server.geocode") as g:
+            for q in ("a", "Main+St%2C+Columbus", "1+Main+St", "%3Cscript%3Ealert(1)%3C%2Fscript%3E", "1+" + "x" * 3000 + "%2C+y"):
+                status, body = self._get("/api/haunts?address=" + q)
+                self.assertEqual(status, 400, q[:30])
+                self.assertEqual(body["error"], "address_incomplete")
+            g.assert_not_called()
+
+    def test_markup_is_stripped_before_geocoding(self):
+        """Characters no street address uses never reach the geocoder."""
+        seen = []
+        def fake(addr):
+            seen.append(addr)
+            raise __import__("geocode").AddressNotFound("no match")
+        with unittest.mock.patch("server.geocode", side_effect=fake):
+            status, body = self._get("/api/haunts?address=1+%3Cscript%3Ealert(1)%3C%2Fscript%3E%2C+x")
+        self.assertEqual(status, 404)
+        self.assertEqual(seen, ["1 script alert 1 /script , x"])
+
+    def test_unexpected_geocoder_error_is_502_not_500(self):
+        with unittest.mock.patch("server.geocode", side_effect=ValueError("html page")):
+            status, body = self._get("/api/haunts?address=1+Main+St%2C+Anytown")
+        self.assertEqual(status, 502)
+        self.assertEqual(body["error"], "geocoder_unavailable")
 
 
 class TestHauntsSuccess(TestServer):
@@ -282,8 +308,10 @@ class TestHauntsSuccess(TestServer):
         with unittest.mock.patch(self._FEMA_PATCH, side_effect=self._flood_mock):
             status, body = self._get("/api/haunts?lat=37.775&lon=-122.419")
             nearest = body["nearest"]
-            for key in ("ust", "superfund", "fuds", "wells", "cemetery"):
+            for key in ("ust", "superfund", "fuds", "wells"):
                 self.assertIn(key, nearest)
+            # "cemetery" must NOT appear (US-8, AC 34)
+            self.assertNotIn("cemetery", nearest)
 
     def test_numbers_endpoint_missing(self):
         """When numbers.json doesn't exist, should return 503."""

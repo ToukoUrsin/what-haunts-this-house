@@ -61,6 +61,9 @@ def _osm(address: str) -> GeocoderResult | None:
     if not rows or int(rows[0].get("place_rank", 0)) < 26:
         return None
     r, a = rows[0], rows[0].get("address", {})
+    # Accept only results with a house_number; street-only results are not found (US-1, AC 2)
+    if not a.get("house_number"):
+        return None
     street = " ".join(x for x in (a.get("house_number"), a.get("road")) if x)
     town = a.get("city") or a.get("town") or a.get("village") or a.get("hamlet") or a.get("county") or ""
     label = ", ".join(x for x in (street, town, " ".join(x for x in (a.get("state"), a.get("postcode")) if x)) if x)
@@ -100,9 +103,15 @@ def _census(address: str) -> GeocoderResult:
         with urllib.request.urlopen(url, timeout=TIMEOUT_S) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
+        if 400 <= exc.code < 500:
+            # Census rejects the input itself (too long, malformed): no match, not an outage.
+            raise AddressNotFound(f"Census geocoder rejected the address (HTTP {exc.code})") from exc
         raise GeocoderUnavailable(f"Census geocoder HTTP {exc.code}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise GeocoderUnavailable(f"Census geocoder unavailable: {exc}") from exc
+    except ValueError as exc:
+        # A non-JSON body (an HTML error page from Census's firewall) is an answer we can't read.
+        raise GeocoderUnavailable("Census geocoder returned something other than JSON") from exc
 
     matches = (
         data.get("result", {})

@@ -78,6 +78,32 @@ def coords_in_range(lat: float, lon: float) -> bool:
     return 17.0 <= lat <= 72.0 and -180.0 <= lon <= -60.0
 
 
+import re as _re
+
+_ZIP_RE = _re.compile(r'\b\d{5}\b')
+_HOUSE_NUMBER_RE = _re.compile(r'^\s*\d')
+
+
+def validate_address(address: str) -> bool:
+    """
+    Return True when address passes pre-geocoder checks.
+    Fails when:
+      - longer than 200 characters
+      - no leading house number (no digit before first space or comma)
+      - no city component (comma-separated part after the street) AND no 5-digit ZIP
+    """
+    if len(address) > 200:
+        return False
+    if not _HOUSE_NUMBER_RE.match(address):
+        return False
+    # City check: needs either a comma (separating street from city) or a 5-digit ZIP
+    has_city = ',' in address
+    has_zip = bool(_ZIP_RE.search(address))
+    if not has_city and not has_zip:
+        return False
+    return True
+
+
 # ---------------------------------------------------------------------------
 # JSON serialisation helpers
 # ---------------------------------------------------------------------------
@@ -88,6 +114,7 @@ def record_to_dict(rec: Record) -> dict:
         "distance_m": round(rec.distance_m),
         "reported": rec.reported,
         "status": rec.status,
+        "open": rec.open,
         "substance": rec.substance,
         "source_url": rec.source_url,
         "dataset_date": rec.dataset_date,
@@ -150,6 +177,10 @@ class Handler(BaseHTTPRequestHandler):
         lat_param = params.get("lat", "").strip()
         lon_param = params.get("lon", "").strip()
 
+        # Street addresses need only letters, digits, spaces and , . # & ' / -; drop the rest
+        # (Census's firewall answers HTML instead of JSON when it sees markup).
+        address_param = " ".join(_re.sub(r"[^\w\s,.#&'/-]", " ", address_param).split())
+
         if not address_param and not (lat_param and lon_param):
             self._json(400, {"error": "address or lat+lon required"})
             return
@@ -167,6 +198,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "coordinates outside supported range"})
                 return
         else:
+            # Validate address before geocoding
+            if not validate_address(address_param):
+                self._json(400, {"error": "address_incomplete"})
+                return
             # Geocode the address
             try:
                 result = geocode(address_param)
@@ -176,6 +211,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "address_not_found"})
                 return
             except GeocoderUnavailable:
+                self._json(502, {"error": "geocoder_unavailable"})
+                return
+            except Exception:
+                # Anything else the outside services throw is still their failure, never a 500.
+                traceback.print_exc()
                 self._json(502, {"error": "geocoder_unavailable"})
                 return
             if not coords_in_range(lat, lon):

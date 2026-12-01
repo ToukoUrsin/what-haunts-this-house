@@ -55,6 +55,26 @@ def hooks():
     return "".join(out)
 
 
+def hook_runs():
+    p = KIRO / "hook-runs.jsonl"
+    if not p.exists():
+        return ""
+    runs = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+    if not runs:
+        return ""
+    by = {}
+    for r in runs:
+        by[r["name"]] = by.get(r["name"], 0) + 1
+    counts = " and ".join(f"{e(k)} {v} times" for k, v in sorted(by.items(), key=lambda kv: -kv[1]))
+    named = {h.get("name") for p2 in (KIRO / "hooks").glob("*.json") for h in json.loads(p2.read_text()).get("hooks", [])}
+    silent = sorted(n for n in named if n and n not in by)
+    rows = "".join(f'<tr><td>{e(r["at"][:16].replace("T", " "))} UTC</td><td>{e(r["name"])}</td><td>{e(r["status"])}</td></tr>' for r in runs)
+    note = f" No runs are recorded for {e(' or '.join(silent))}." if silent else ""
+    return (f'<p>Kiro\'s own session logs record {len(runs)} hook runs while it worked on this repo: {counts}.{note} '
+            f'Exported by <code>scripts/export_hook_runs.py</code> to <a href="{REPO}/blob/main/.kiro/hook-runs.jsonl"><code>.kiro/hook-runs.jsonl</code></a>.</p>'
+            f'<table class="rules"><thead><tr><th>When</th><th>Hook</th><th>Result</th></tr></thead><tbody>{rows}</tbody></table>')
+
+
 def steering():
     out = []
     for p in sorted((KIRO / "steering").glob("*.md")):
@@ -123,6 +143,7 @@ def main():
   <p class="meta">First story: {md_inline(story)}</p>
   <h2>Hooks</h2>
   <table class="rules"><thead><tr><th>Hook</th><th>When</th><th>What it does</th></tr></thead><tbody>{hooks()}</tbody></table>
+  {hook_runs()}
   <h2>Steering</h2>
   <table class="rules"><thead><tr><th>File</th><th>About</th><th>Included</th></tr></thead><tbody>{steering()}</tbody></table>
   <h2>Custom agents</h2>

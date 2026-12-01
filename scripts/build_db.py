@@ -294,18 +294,21 @@ def ms_to_date(v):
         return None
 
 
-UST_SKIPPED = {"imprecise_location": 0, "no_coordinates": 0}
+UST_SKIPPED = {"imprecise_location": 0, "no_coordinates": 0, "shared_point_several_towns": 0}
 
 
 def load_ust(conn: sqlite3.Connection) -> int:
     """Leaking tank releases. Records whose location is only a city, ZIP code or
     street-name centroid (EPA's Address_Match_Type) are left out: they can be
-    miles from the real site, far more than the 1,500 ft rule."""
+    miles from the real site, far more than the 1,500 ft rule. So are records that
+    share one exact point with records from another town: that point is a state or
+    county default (for example Bethpage and Rye Brook, NY, both placed in Midtown
+    Manhattan), not the site."""
     meta = load_meta("lust.jsonl")
     dataset_url = meta.get("url", "https://www.epa.gov/ust/ust-finder")
     dataset_date = meta.get("fetched_at", "")[:10] if meta.get("fetched_at") else None
 
-    rows = []
+    rows, towns = [], []
     for rec in read_jsonl("lust.jsonl"):
         try:
             lat, lon = float(rec.get("Latitude")), float(rec.get("Longitude"))
@@ -327,6 +330,18 @@ def load_ust(conn: sqlite3.Connection) -> int:
             record_url(dataset_url, rec.get("OBJECTID")),
             dataset_date,
         ))
+        towns.append(" ".join((rec.get("City") or "").upper().split()))
+
+    at_point = {}
+    for (lon, lat, *_), town in zip(rows, towns):
+        at_point.setdefault((round(lat, 5), round(lon, 5)), set()).add(town)
+    kept = []
+    for row in rows:
+        if len(at_point[(round(row[1], 5), round(row[0], 5))]) >= 2:
+            UST_SKIPPED["shared_point_several_towns"] += 1
+        else:
+            kept.append(row)
+    rows = kept
 
     conn.executemany(
         "INSERT INTO ust (lon,lat,name,reported,status,substance,source_url,dataset_date) "
