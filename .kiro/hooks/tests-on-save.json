@@ -5,7 +5,7 @@
       "name": "Property tests on save",
       "description": "Run the Hypothesis property tests whenever lookup or server code changes, so a broken distance rule never survives a save.",
       "trigger": "PostFileSave",
-      "matcher": "^(server|scripts)/.*\\.py$",
+      "matcher": "(^|/)(server|scripts)/[^/]+\\.py$",
       "action": {
         "type": "command",
         "command": "bash -c 'set -o pipefail; PYTHONPATH=.deps python3 -m pytest -q -p no:cacheprovider tests 2>&1 | tail -15'"

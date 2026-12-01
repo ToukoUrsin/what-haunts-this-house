@@ -79,7 +79,8 @@ function group(data) {
     const recs = h.records ? h.records : [h];
     (out[k] ||= []).push(...recs.map((r) => ({ ...(r.record || {}), ...r, record: undefined })));
   }
-  for (const k in out) out[k].sort((a, b) => (a.distance_m ?? 0) - (b.distance_m ?? 0));
+  // Nearest first, except open tank cases, which always come before closed ones (US-19, AC 55).
+  for (const k in out) out[k].sort((a, b) => (k === "ust" ? (b.open ? 1 : 0) - (a.open ? 1 : 0) : 0) || (a.distance_m ?? 0) - (b.distance_m ?? 0));
   return out;
 }
 
@@ -132,34 +133,65 @@ function tankStatus(r) {
   return "Status unknown";
 }
 
-// FUDS status in plain words (US-11, AC 40)
+// FUDS status in plain words (US-11, AC 40; US-20, AC 57)
 function fudsStatus(r) {
-  if (/properties without projects/i.test(r.status || "")) return "No cleanup project needed (USACE)";
-  return r.status || "";
+  const s = r.status || "";
+  if (/properties without projects/i.test(s)) return "No cleanup project needed (USACE)";
+  if (/all projects at site closeout/i.test(s)) return "All cleanup projects finished (USACE)";
+  if (/properties with projects/i.test(s)) return "Cleanup project open or planned (USACE)";
+  return s;
 }
 
 // A faint ghost: every leaking-tank case is closed, every Superfund site was deleted,
-// or every FUDS record has "Properties without projects" (US-11, AC 41).
+// or every FUDS record has no active cleanup project (US-11, AC 41; US-20, AC 58).
 function isQuiet(k, recs) {
   if (k === "ust") return !recs.some((r) => r.open);
   if (k === "superfund") return recs.every((r) => /deleted/i.test(r.status || ""));
-  if (k === "fuds") return recs.every((r) => /properties without projects/i.test(r.status || ""));
+  if (k === "fuds") return recs.every((r) =>
+    /properties without projects/i.test(r.status || "") ||
+    /all projects at site closeout/i.test(r.status || "")
+  );
   return false;
 }
 
+// Group UST records by facility (same name, within 10 m) for duplicate-row collapse (US-22, AC 61).
+function groupUst(recs) {
+  const groups = [];
+  for (const r of recs) {
+    const existing = groups.find(
+      (g) => g[0].name === r.name && Math.abs((g[0].distance_m || 0) - (r.distance_m || 0)) <= 10
+    );
+    if (existing) existing.push(r);
+    else groups.push([r]);
+  }
+  return groups;
+}
+
 function residentItem(k, recs) {
-  const L = LAYERS[k], r = recs[0];
+  const L = LAYERS[k];
+  // For UST: find the nearest open case; if one exists, lead with it (US-19, AC 56).
+  let displayRecs = recs;
+  let openCount = 0;
+  if (k === "ust") {
+    const openRecs = recs.filter((r) => r.open);
+    openCount = openRecs.length;
+    displayRecs = openCount > 0 ? openRecs : recs;
+  }
+  const r = displayRecs[0];
   const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (cleanName(r.name || r.area_name) || "High radon potential area") : cleanName(r.name || r.label) || L.kind;
   const bits = [];
   if (k === "ust") {
     bits.push(tankStatus(r));
+    // "2 of 18 cases open": the open count leads, so a closed nearest record never hides an open one (US-19, AC 56).
+    if (openCount > 0 && recs.length > 1) bits.push(openCount + " of " + recs.length + " cases open");
   } else if (k === "fuds" && r.status) {
     bits.push(fudsStatus(r));
   }
   if (k === "superfund" && /deleted/i.test(r.status || "")) bits.push("Taken off the list");
   if (k !== "ust" && k !== "fuds" && year(r.reported)) bits.push((k === "superfund" ? "Listed " : "Since ") + year(r.reported));
   if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
-  if (recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
+  if (k === "ust" && openCount === 0 && recs.length > 1) bits.push(recs.length + " cases, all closed");
+  else if (k !== "ust" && recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
   const li = document.createElement("li");
   li.className = "resident" + (isQuiet(k, recs) ? " faded" : "");
   li.innerHTML = `<button type="button"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg><span><span class="kind">${esc(L.kind)}</span><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span></span><span class="more" aria-hidden="true">›</span></button>`;
@@ -168,6 +200,24 @@ function residentItem(k, recs) {
 }
 
 let shown = null;
+
+// Human-readable "checked, none" labels for each kind (US-21, AC 59-60)
+const CHECKED_CLEAR = {
+  ust:       "Leaking fuel tank: checked, none within 1,500 ft",
+  superfund: "Superfund site: checked, none within 1 mile",
+  fuds:      "Old military land: checked, none within 1 mile",
+  wells:     "Orphaned well: checked, none within 1 km",
+  radon:     "High radon geology: not in a high radon area",
+  flood:     null,  // derived from flood.status
+};
+
+function floodCheckedClear(flood) {
+  const fs = flood && flood.status;
+  if (fs === "outside_sfha") return "Flood zone: checked, outside FEMA's high-risk area" + (flood.zone ? " (zone " + flood.zone + ")" : "");
+  if (fs === "inside_sfha") return "Flood zone: inside FEMA's high-risk area";
+  if (fs === "pending") return "Flood zone: still asking FEMA's map";
+  return "Flood zone: FEMA's map did not answer";
+}
 function render(data, where, keepMotion) {
   shown = { data, where };
   if (keepMotion) flyer.classList.remove("rise");
@@ -186,7 +236,27 @@ function render(data, where, keepMotion) {
   flyer.after(proof);
   const list = $("#residents");
   list.innerHTML = "";
-  for (const k of Object.keys(LAYERS)) if (groups[k] && !LAYERS[k].neighbour) list.append(residentItem(k, groups[k]));
+  for (const k of Object.keys(LAYERS)) {
+    if (LAYERS[k].neighbour) continue;
+    if (groups[k]) {
+      list.append(residentItem(k, groups[k]));
+    } else {
+      // Checked-and-clear line for kinds with no record within trigger distance (US-21, AC 59-60)
+      let clearText = null;
+      if (k === "flood") {
+        clearText = floodCheckedClear(data.flood);
+      } else {
+        clearText = CHECKED_CLEAR[k];
+      }
+      if (clearText) {
+        const li = document.createElement("li");
+        const cut = clearText.indexOf(": ");
+        li.className = "resident checked-clear";
+        li.innerHTML = `<span class="kind">${esc(clearText.slice(0, cut))}</span><span class="meta">${esc(clearText.slice(cut + 2))}</span>`;
+        list.append(li);
+      }
+    }
+  }
   $("#roster-title").hidden = n === 0;
   const quiet = $("#quiet");
   quiet.hidden = n !== 0;
@@ -257,22 +327,29 @@ function openSheet(k, recs, floodUnknown) {
     html += `<p class="what">FEMA's flood map did not answer in time, so we can't say whether this address falls inside a flood zone. That silence is not the same as "outside."</p><div class="step"><b>What to do</b>Look the address up on FEMA's Flood Map Service Center to get the flood zone status directly.</div><p class="src"><a href="https://msc.fema.gov/portal/search" target="_blank" rel="noopener">FEMA flood map</a></p>`;
   } else {
     html += `<p class="what">${esc(L.what)}</p><p class="what"><b>Shown when:</b> ${esc(L.rule)}.</p><ul class="records">`;
-    for (const r of recs.slice(0, 12)) {
+    // Same facility, same place: one row with the number of cases and every source link (US-22, AC 61).
+    const rows = k === "ust" ? groupUst(recs) : recs.map((r) => [r]);
+    for (const grp of rows.slice(0, 12)) {
+      const r = grp[0];
       const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (cleanName(r.name || r.area_name) || "High radon potential area") : cleanName(r.name) || L.kind;
       const bits = [];
       if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
       if (k === "ust") bits.push(tankStatus(r));
-      else if (k === "fuds" && r.status) bits.push(fudsStatus(r));
-      else if (r.status) bits.push(r.status);
+      if (grp.length > 1) bits.push(grp.length + " cases");
+      if (k === "fuds" && r.status) bits.push(fudsStatus(r));
+      else if (k !== "ust" && r.status) bits.push(r.status);
       if (r.substance) bits.push(r.substance);
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : k === "superfund" ? "listed " : "since ") + year(r.reported));
       const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : "date unknown";
-      const url = r.source_url || r.url;
       const linkLabel = LINK_LABEL[k] || "Official record";
-      html += `<li><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span><span class="meta date-fetched">${esc(dateLabel)}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel)}</a>` : ""}</li>`;
+      const links = grp.map((x, i) => {
+        const url = x.source_url || x.url;
+        return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel + (grp.length > 1 ? " " + (i + 1) : ""))}</a>` : "";
+      }).join(" ");
+      html += `<li><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span><span class="meta date-fetched">${esc(dateLabel)}</span>${links}</li>`;
     }
     html += "</ul>";
-    if (recs.length > 12) html += `<p class="meta">and ${recs.length - 12} more within the same distance.</p>`;
+    if (rows.length > 12) html += `<p class="meta">and ${rows.length - 12} more within the same distance.</p>`;
     html += `<div class="step"><b>What to do</b>${esc(L.step)}</div><p class="src">Source: ${esc(L.agency)}. This record places a public data point near this address; it is not a test of the home. <a href="/methods">Method</a></p>`;
   }
   $("#sheet-body").innerHTML = html;
@@ -344,6 +421,8 @@ form.addEventListener("submit", (e) => {
   const q = input.value.trim();
   if (!q) { showError("Type a US street address first."); input.focus(); return; }
   if (q.length > 200) { showError("That's too long for an address."); return; }
+  // Clear any highlighted sample chip (US-25, AC 65)
+  document.querySelectorAll("#sample-list button.active").forEach((b) => b.classList.remove("active"));
   lookup({ address: q }, q, true);
 });
 
@@ -379,7 +458,12 @@ const samplesReady = fetch("/static/samples.json").then((r) => r.json()).then((l
   for (const s of list) {
     const li = document.createElement("li"), b = document.createElement("button");
     b.type = "button"; b.textContent = s.label;
-    b.onclick = () => { input.value = ""; lookup({ lat: s.lat, lon: s.lon, label: s.label }, s.label, true); };
+    b.onclick = () => {
+      document.querySelectorAll("#sample-list button.active").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      input.value = "";
+      lookup({ lat: s.lat, lon: s.lon, label: s.label }, s.label, true);
+    };
     li.append(b); ul.append(li);
   }
   $("#samples").hidden = !list.length;

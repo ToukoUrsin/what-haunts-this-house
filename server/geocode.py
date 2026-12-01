@@ -9,6 +9,7 @@ request per second as its usage policy asks.
 """
 
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -26,6 +27,39 @@ NOMINATIM_UA = "what-haunts-this-house/1.0 (+https://github.com/ToukoUrsin/what-
 NOMINATIM_TIMEOUT_S = 5
 _osm_lock = threading.Lock()
 _osm_last = [0.0]
+
+# ---------------------------------------------------------------------------
+# 24-hour in-memory geocoder cache (US-23, AC 62)
+# ---------------------------------------------------------------------------
+
+_GEO_CACHE_TTL_S = 86_400   # 24 hours
+_geo_cache_lock = threading.Lock()
+_geo_cache: dict = {}        # normalised_address -> (GeocoderResult, expires_at)
+
+
+def _normalise(address: str) -> str:
+    """Lower-case and collapse whitespace for cache key."""
+    return re.sub(r"\s+", " ", address.strip().lower())
+
+
+_STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY".split())
+
+
+def _tidy(address: str) -> str:
+    """The typed address for a heading: single spaces, words capitalised, the state code in
+    capitals ("221 hudson st, hoboken, nj" -> "221 Hudson St, Hoboken, NJ")."""
+    segs = [s.strip() for s in re.sub(r"\s+", " ", address.strip()).split(",")]
+
+    def word(w: str, last: bool) -> str:
+        if any(c.isdigit() for c in w):
+            return w.upper()
+        if last and w.upper() in _STATES:
+            return w.upper()
+        return w[:1].upper() + w[1:].lower()
+
+    return ", ".join(
+        " ".join(word(w, i == len(segs) - 1) for w in s.split(" ") if w) for i, s in enumerate(segs) if s
+    )
 
 
 class GeocoderResult(NamedTuple):
@@ -46,7 +80,9 @@ class GeocoderUnavailable(Exception):
 
 
 def _osm(address: str) -> GeocoderResult | None:
-    """House- or street-level US match from Nominatim, or None."""
+    """House- or street-level US match from Nominatim, or None.
+    Returns matched_address as the normalised form of the input address (US-23, AC 63),
+    not OSM's own display label which can carry wrong ZIP codes."""
     params = urllib.parse.urlencode({"q": address, "format": "jsonv2", "countrycodes": "us", "limit": 1, "addressdetails": 1})
     req = urllib.request.Request(f"{NOMINATIM_URL}?{params}", headers={"User-Agent": NOMINATIM_UA})
     with _osm_lock:
@@ -64,24 +100,39 @@ def _osm(address: str) -> GeocoderResult | None:
     # Accept only results with a house_number; street-only results are not found (US-1, AC 2)
     if not a.get("house_number"):
         return None
-    street = " ".join(x for x in (a.get("house_number"), a.get("road")) if x)
-    town = a.get("city") or a.get("town") or a.get("village") or a.get("hamlet") or a.get("county") or ""
-    label = ", ".join(x for x in (street, town, " ".join(x for x in (a.get("state"), a.get("postcode")) if x)) if x)
-    return GeocoderResult(lat=float(r["lat"]), lon=float(r["lon"]), matched_address=label or r.get("display_name", address), source="osm")
+    # Use the normalised form of what the user typed, not OSM's label (AC 63)
+    label = _tidy(address)
+    return GeocoderResult(lat=float(r["lat"]), lon=float(r["lon"]), matched_address=label, source="osm")
 
 
 def geocode(address: str) -> GeocoderResult:
-    """Census first, OpenStreetMap when Census has no match or is down."""
+    """Census first, OpenStreetMap when Census has no match or is down.
+    Results are cached in memory for 24 hours keyed by normalised address (US-23, AC 62)."""
+    key = _normalise(address)
+    now = time.monotonic()
+    with _geo_cache_lock:
+        entry = _geo_cache.get(key)
+        if entry is not None:
+            result, expires_at = entry
+            if now < expires_at:
+                return result
+            del _geo_cache[key]
+
     try:
-        return _census(address)
+        result = _census(address)
     except (AddressNotFound, GeocoderUnavailable) as census_exc:
         try:
             hit = _osm(address)
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError):
             hit = None
         if hit:
-            return hit
-        raise census_exc
+            result = hit
+        else:
+            raise census_exc
+
+    with _geo_cache_lock:
+        _geo_cache[key] = (result, time.monotonic() + _GEO_CACHE_TTL_S)
+    return result
 
 
 def _census(address: str) -> GeocoderResult:

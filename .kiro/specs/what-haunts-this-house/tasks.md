@@ -101,3 +101,22 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 - [x] **T57** `build_numbers.py` headline sentence: replace the hand-composed sentence with a fully computed f-string including open-tank and Superfund-only percentages. *(US-16, AC 49)*
 - [x] **T58** `scripts/check_live.py`: implement live-site spot-check; add `make check-live` to `Makefile`; add one line to README Reproduce section. *(US-17, AC 50–52)*
 - [x] **T59** Add tests for T50–T58: hook-command exit-code tests, `cleanName` unit tests, `fudsStatus`/`isQuiet` unit tests (via test_api.py or a new file), flood-cache deduplication tests, `check_live.py` unit test against a mock server, headline-sentence format test.
+
+---
+
+## Phase 9 — Judge-round-3 gap fixes
+
+- [x] **T60** Fix hook path matchers: update `tests-on-save.json` matcher to `(^|/)(server|scripts)/[^/]+\.py$` and `numbers-on-build.json` matcher to `(^|/)scripts/build_(db|numbers)\.py$`. *(US-18, AC 53–54)*
+- [x] **T61** Sort UST records open-first in `server/lookup.py` `query_ust`; update `residentItem` in `app.js` to show nearest open case name + open-case count when open cases exist. *(US-19, AC 55–56)*
+- [x] **T62** Add two additional FUDS status translations to `fudsStatus()` in `app.js` and extend `isQuiet()` for the "all projects at site closeout" status. *(US-20, AC 57–58)*
+- [x] **T63** Add checked-and-clear lines to the results roster in `app.js`: for every kind that has no records within trigger distance, render one "checked, none within X" line in the roster alongside the found records. *(US-21, AC 59–60)*
+- [x] **T64** Collapse duplicate UST facility rows in `residentItem` / `group()` in `app.js`: group by name+distance (within 10 m), show "N cases" count, keep all source links in the detail sheet. *(US-22, AC 61)*
+- [x] **T65** Add 24 h in-memory geocoder cache to `server/geocode.py`, keyed by normalised address. When an OSM result is used, return the user's typed address (normalised) as `matched_address` rather than OSM's label. *(US-23, AC 62–63)*
+- [x] **T66** Tighten `validate_address` in `server/server.py`: reject strings that contain no letter characters (pure ZIP or digits) with `400 address_incomplete` before calling any geocoder. *(US-24, AC 64)*
+- [x] **T67** Clear highlighted sample chip in `app.js` when the form is submitted with a typed address. *(US-25, AC 65)*
+- [x] **T68** Remove brownfield/cemetery references from `mcp/haunts_mcp.py` description and output note; update `.kiro/steering/tech.md` to describe the actual flood flow (40 s background query, `/api/flood` answers "pending" up to 4 times, no retry). *(US-26, AC 66; US-27, AC 67–68)*
+- [x] **T69** Sync flood-flow description in `README.md` and `DESIGN.md` to match the actual behaviour (40 s background query, 12 s `/api/flood` wait, up to 4 browser asks, no retry). *(US-27, AC 68)*
+- [x] **T70** Add tests for T60–T69: hook matcher regex unit tests, UST open-sort test, FUDS status translation tests, checked-and-clear roster content test, duplicate-row collapse test, geocoder cache unit test, ZIP-only validation test, sample-chip clear content test, MCP description content test, flood-flow doc consistency test.
+- [x] **T71** Superfund boundaries from EPA's own FAC_Superfund_Site_Boundaries_EPA_Public layer (2,118 features, 1,909 sites) instead of the public view (1,255 features), which had no boundary for Bunker Hill (Kellogg, Idaho); one row per site when several boundary features contain the address, with the listing date and status of the site's NPL point. *(Found by a judge in round 3.)*
+
+> Claude's note: Kiro wrote the requirements, tasks and most code for T60 to T70 in run 12, then the CLI stopped with "You've reached your monthly usage limit" (free tier) while writing the tests. Claude finished it: checked-and-clear lines with the real flood zone, duplicate tank rows merged in the detail sheet too, the typed address tidied for the heading ("NJ", not "Nj"), the measured AC 3 (Kiro's draft said 100 ms with no measurement), the flood text in design.md, and T71.

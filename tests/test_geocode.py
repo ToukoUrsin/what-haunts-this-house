@@ -29,6 +29,7 @@ def fake(census, osm):
 class GeocodeFallback(unittest.TestCase):
     def setUp(self):
         g._osm_last[0] = 0.0
+        g._geo_cache.clear()  # answers are cached for 24 h; each test starts cold
 
     def run_with(self, census, osm, addr="221 Hudson St, Hoboken, NJ"):
         with mock.patch.object(g.urllib.request, "urlopen", side_effect=fake(census, osm)), mock.patch.object(g.time, "sleep"):
@@ -42,7 +43,8 @@ class GeocodeFallback(unittest.TestCase):
     def test_osm_used_when_census_has_no_match(self):
         r = self.run_with(CENSUS_NONE, OSM_HOUSE)
         self.assertAlmostEqual(r.lat, 40.7388)
-        self.assertTrue(r.matched_address.startswith("221 Hudson Street, Hoboken, New Jersey 07030"))
+        # The heading is the typed address, tidied, not OSM's own label (AC 63)
+        self.assertEqual(r.matched_address, "221 Hudson St, Hoboken, NJ")
         self.assertEqual(r.source, "osm")
 
     def test_city_level_osm_result_is_not_an_address(self):
@@ -55,7 +57,7 @@ class GeocodeFallback(unittest.TestCase):
 
     def test_census_down_osm_up(self):
         r = self.run_with(urllib.error.URLError("down"), OSM_HOUSE)
-        self.assertIn("Hudson Street", r.matched_address)
+        self.assertEqual(r.matched_address, "221 Hudson St, Hoboken, NJ")
         self.assertEqual(r.source, "osm")
 
     def test_both_down_is_unavailable(self):

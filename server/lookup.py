@@ -177,10 +177,12 @@ def _query_point_layer(conn, table, idx_table, lat, lon, radius_m):
 # ---------------------------------------------------------------------------
 
 def query_ust(conn: sqlite3.Connection, lat: float, lon: float) -> list:
-    """Return UST release records within 457 m, sorted by distance. Each record has open=True iff status == 'Open'."""
+    """Return UST release records within 457 m. Open cases come first, then closed, both sorted by distance."""
     recs = _query_point_layer(conn, "ust", "ust_idx", lat, lon, DIST_UST_M)
     for r in recs:
         r.open = (r.status == "Open")
+    # Open cases first (open=True sorts before False when negated), then by distance
+    recs.sort(key=lambda r: (not r.open, r.distance_m))
     return recs
 
 
@@ -206,9 +208,16 @@ def query_npl(conn: sqlite3.Connection, lat: float, lon: float) -> list:
         pid, name, _, _, _, _, rings_json, source_url, dataset_date = row
         rings = json.loads(rings_json)
         if point_in_rings(lon, lat, rings):
+            # A site can have several boundary features (site box, operable units): one row per site.
+            if name and name in hit_names:
+                continue
+            # Listing date and status come from the site's NPL point (same site profile URL), when there is one.
+            pt = conn.execute(
+                "SELECT reported, status FROM npl WHERE source_url = ? LIMIT 1", (source_url,)
+            ).fetchone() if source_url else None
             hits.append(Record(
                 name=name, distance_m=0,
-                reported=None, status=None, substance=None,
+                reported=pt[0] if pt else None, status=pt[1] if pt else None, substance=None,
                 source_url=source_url, dataset_date=dataset_date,
             ))
             if name:

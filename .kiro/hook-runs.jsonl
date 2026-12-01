@@ -17,3 +17,12 @@
 {"at": "2026-12-01T22:07:54.949Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
 {"at": "2026-12-01T22:17:17.181Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
 {"at": "2026-12-01T22:33:06.878Z", "hook": ".kiro/hooks/honesty-gate.json", "name": "Honesty gate", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T23:16:00.576Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T23:16:04.253Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T23:16:32.659Z", "hook": ".kiro/hooks/spec-sync.json", "name": "Keep design and tasks in sync", "action": "askAgent", "status": "completed"}
+{"at": "2026-12-01T23:17:15.422Z", "hook": ".kiro/hooks/tests-on-save.json", "name": "Property tests on save", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T23:17:33.669Z", "hook": ".kiro/hooks/tests-on-save.json", "name": "Property tests on save", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T23:17:54.255Z", "hook": ".kiro/hooks/tests-on-save.json", "name": "Property tests on save", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T23:18:16.879Z", "hook": ".kiro/hooks/tests-on-save.json", "name": "Property tests on save", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T23:18:38.554Z", "hook": ".kiro/hooks/tests-on-save.json", "name": "Property tests on save", "action": "runCommand", "status": "completed"}
+{"at": "2026-12-01T23:19:02.704Z", "hook": ".kiro/hooks/tests-on-save.json", "name": "Property tests on save", "action": "runCommand", "status": "completed"}

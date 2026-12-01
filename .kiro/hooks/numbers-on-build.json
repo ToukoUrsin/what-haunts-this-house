@@ -5,7 +5,7 @@
       "name": "Regenerate numbers.json",
       "description": "When the index builder or numbers script changes, rebuild numbers.json so no page can show a stale number.",
       "trigger": "PostFileSave",
-      "matcher": "^scripts/build_(db|numbers)\\.py$",
+      "matcher": "(^|/)scripts/build_(db|numbers)\\.py$",
       "action": {
         "type": "command",
         "command": "python3 scripts/build_numbers.py --quick 2>&1 | tail -5 || true"

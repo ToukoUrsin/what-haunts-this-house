@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-01T23:00:27.210068+00:00",
-  "git_commit": "38613e6",
+  "generated_at": "2026-12-01T23:31:05.193757+00:00",
+  "git_commit": "4feae85",
   "ust_release_count": 481923,
   "npl_site_count": 1840,
-  "npl_polygon_count": 1235,
+  "npl_polygon_count": 2118,
   "fuds_property_count": 8837,
   "fuds_mrs_count": 1646,
   "well_count": 130121,
@@ -11,26 +11,26 @@
   "sample_size": 2000,
   "per_layer_share": {
     "ust": 33.8,
-    "superfund": 2.2,
+    "superfund": 2.4,
     "fuds": 7.0,
     "wells": 2.2,
     "radon": 31.9
   },
   "per_layer_median_nearest_m": {
-    "ust": 246,
-    "superfund": 978,
+    "ust": 270,
+    "superfund": 835,
     "fuds": 1052,
     "wells": 481,
     "radon": 0
   },
-  "homes_with_any_hazard": 761,
-  "share_any_hazard_pct": 38.0,
+  "homes_with_any_hazard": 764,
+  "share_any_hazard_pct": 38.2,
   "share_any_hazard_ci95_pct": [
-    35.9,
-    40.2
+    36.1,
+    40.4
   ],
   "share_two_plus_kinds_pct": 6.8,
-  "share_any_hazard_incl_radon_pct": 58.1,
+  "share_any_hazard_incl_radon_pct": 58.2,
   "states_in_sample": 46,
   "share_open_tank_case_pct": 8.6,
   "share_open_tank_case_ci95_pct": [
@@ -45,7 +45,7 @@
     },
     "superfund_only": {
       "what": "A Superfund-only check (EPA's best-known list) with the same 1-mile rule",
-      "share_pct": 2.2
+      "share_pct": 2.4
     }
   },
   "headline": {

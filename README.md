@@ -6,13 +6,13 @@ Type a US address and see the public hazard records near it that a home listing 
 
 ## The number
 
-Of 2,000 randomly drawn US street addresses, **8.6%** are within 1,500 ft of a leaking fuel tank case that is still open (95 percent Wilson interval 7.4 to 9.9), and **38%** are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record (35.9 to 40.2). A Superfund-only check with the same 1-mile rule finds 2.2%. Listing pages have no section for any of these.
+Of 2,000 randomly drawn US street addresses, **8.6%** are within 1,500 ft of a leaking fuel tank case that is still open (95 percent Wilson interval 7.4 to 9.9), and **38%** are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record (36.1 to 40.4). A Superfund-only check with the same 1-mile rule finds 2.4%. Listing pages have no section for any of these.
 
 | Kind | Share of sample addresses | Rule |
 |---|---|---|
 | Leaking fuel tank (EPA LUST) | 33.8% | within 1,500 ft (457 m), the radius EPA's own tank map uses |
 | Old military land (USACE FUDS) | 7.0% | inside a munitions response area or within 1 mile |
-| Superfund site (EPA NPL) | 2.2% | inside a site boundary or within 1 mile |
+| Superfund site (EPA NPL) | 2.4% | inside a site boundary or within 1 mile |
 | Orphaned oil or gas well (USGS) | 2.2% | within 1 km |
 | High radon geology (USGS) | 31.9% | inside an area USGS rates high (not in the headline) |
 
@@ -50,7 +50,7 @@ The government layers change over time, so a fresh fetch can move the number sli
 | Layer | Records | Source |
 |---|---|---|
 | Leaking underground storage tanks | 481,923 | EPA UST Finder. Left out: 43,598 located only to a town, ZIP code or street, 887 with no coordinates, and 4,902 that sit on one shared point with records from other towns (a default location, not a real one). 65,987 of the kept records are open cases. |
-| Superfund NPL sites | 1,840 points, 1,235 boundaries | EPA |
+| Superfund NPL sites | 1,840 points, 2,118 boundary features for 1,909 sites | EPA |
 | Formerly Used Defense Sites | 8,837 properties, 1,646 munitions response areas | US Army Corps of Engineers |
 | Orphaned oil and gas wells | 130,121 | USGS Documented Unplugged Orphaned Oil and Gas Well dataset (from state regulators) |
 | High radon geology | 299 areas | USGS Geologic Radon Potential (Open-File Report 93-292), its high group |
@@ -63,16 +63,16 @@ Nothing is synthetic. Fetch dates and per-layer counts are in [data/sources.json
 
 - Distance is not exposure. A record nearby does not mean a home is affected; no record does not mean it is clear.
 - Agency coordinates can be off by a block or more.
-- A few large Superfund sites, such as Tar Creek in Oklahoma, have no published boundary, so only their point and the 1-mile rule are used.
+- Superfund boundaries come from EPA's own boundary layer (FAC_Superfund_Site_Boundaries_EPA_Public). An earlier public view of it had no boundary for Bunker Hill in Kellogg, Idaho; a judge found that and the layer was switched. A site with no published boundary uses its point and the 1-mile rule.
 - The radon map is 1993 geology at state-map scale: it says where to test first, not what a home measures.
 - Brownfields, dry cleaners and state-only lists are not included. A cemetery layer was planned and dropped because no complete US source could be fetched in time.
-- If the flood map does not answer within 4.5 seconds (the initial call), the page asks separately via `/api/flood` with a 12-second timeout. If that also times out, the flood window shows a question mark and links to FEMA's Map Service Center.
+- Flood zones come live from FEMA's map. The lookup starts one background query with a 40-second limit; the page then asks `/api/flood` up to 4 times, and each call waits up to 12 seconds and answers "pending" while the query runs. If FEMA has not answered by then, the flood window shows a question mark and links to FEMA's Map Service Center.
 
 ## Built with Kiro
 
 Built by Touko Ursin with AI agents (Claude) and Kiro, during Kiroween 2026.
 
-- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which fired and updated design.md and tasks.md when the requirements changed; Kiro's own logs show 9 spec-sync runs and 10 honesty-gate runs, exported to [.kiro/hook-runs.jsonl](.kiro/hook-runs.jsonl), and [replays of three recorded runs](https://hk-kiroween.fly.dev/static/kiro/replay.html?run=9) show them in place; the save and numbers hooks have no recorded runs from the CLI), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` reviewed all user-facing copy, `data-scout` checks datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests. After two rounds of review by AI judge agents, Kiro also updated the spec and added the address check, the OpenStreetMap house-number guard, open and closed tank cases, the link labels and the fixes to its own honesty hook. In a third run it made its hooks fail for real, put plain words on old military records and nameless sites, filled the empty state for all six kinds, let a new search cancel the running one, stopped shared links from showing made-up place names, cached the flood lookup with one retry, rewrote the headline around open tank cases and added `make check-live`.
-- **Claude** (Claude Code) wrote the brief, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source), the last parts of the review fixes when Kiro's run stopped (markup in addresses, failing tests), the house that wears its records (later night, cracks and fog as more kinds turn up), the deployment and this README.
+- **Kiro** (Kiro CLI, free tier) wrote the spec in [.kiro/specs](.kiro/specs/what-haunts-this-house) from a one-page brief, the steering files ([.kiro/steering](.kiro/steering)), the four hooks ([.kiro/hooks](.kiro/hooks): honesty gate on stop, property tests on save, numbers rebuild, and spec sync, which updates design.md and tasks.md when the requirements change), two custom agents ([.kiro/agents](.kiro/agents): `plain-words` for user-facing copy, `data-scout` for datasets), the first versions of the lookup, server, database builder, numbers script and tests, and the MCP server with its tests. Kiro's own session logs show 12 spec-sync runs, 10 honesty-gate runs and 6 test runs on save, exported to [.kiro/hook-runs.jsonl](.kiro/hook-runs.jsonl). The save hook only started firing in the fourth run, after its path matcher was fixed; the numbers hook has never fired from the CLI. [Replays of recorded runs](https://hk-kiroween.fly.dev/static/kiro/replay.html?run=9) show the hooks in place. Each later run started from a prompt Claude wrote out of AI judge agents' reviews; Kiro wrote each change into the requirements first, then the tasks, code and tests: the address check, open and closed tank cases, plain words for old military records, a full empty state, cancelling a running search, a flood cache, `make check-live`, and in the fourth run open cases first, checked-and-clear lines, merged duplicate rows, a stable geocode and fixed hook matchers. The fourth run ended when the free tier's monthly limit ran out.
+- **Claude** (Claude Code) wrote the brief and every prompt to Kiro, the data fetch and address sampling scripts, the front end and its design, the data fixes (radon group, tank location precision, flood source, Superfund boundary layer), the parts of review fixes left when a Kiro run stopped (markup in addresses, failing tests, the end of the fourth run), the house that wears its records (later night, cracks and fog as more kinds turn up), the deployment and this README.
 
 MIT licensed.

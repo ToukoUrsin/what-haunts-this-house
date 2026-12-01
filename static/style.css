@@ -176,6 +176,10 @@ main { flex: 1; }
 }
 .resident button:hover .plate { color: var(--rider); }
 .resident svg { width: 36px; height: 44px; }
+.resident.checked-clear { padding: 9px 0 9px 52px; }
+.resident.checked-clear .kind { display: inline; }
+.resident.checked-clear .kind::after { content: " · "; }
+.resident.checked-clear .meta { display: inline; font-size: 14px; line-height: 1.4; }
 .kind { display: block; font-size: 14px; color: var(--muted); font-weight: 600; }
 .plate { display: block; font-weight: 800; font-stretch: 85%; font-size: 18px; line-height: 1.15; overflow-wrap: anywhere; }
 .meta { display: block; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }

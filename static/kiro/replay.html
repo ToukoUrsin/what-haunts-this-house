@@ -50,6 +50,8 @@ const RUNS = {
     notes: [[55.9, "Hook: spec sync ran here (requirements.md changed)"], [686.2, "Hook: honesty gate ran here when the turn ended"]] },
   "11": { title: "Kiro run 11: asking the data through MCP", date: "1 Dec 2026", cast: "/static/kiro/run-11.cast", prompt: "/static/kiro/prompt-11.md",
     notes: [[11.88, "Hook: honesty gate ran here when the turn ended (it passed, so Kiro had nothing to fix)"]] },
+  "12": { title: "Kiro run 12: eleven fixes, and the test hook firing on every save", date: "1 Dec 2026", fix: "The two judges in this prompt were AI judge agents (Claude). The run ends when the Kiro free tier's monthly limit ran out; Claude finished the last tests and fixes.", cast: "/static/kiro/run-12.cast", prompt: "/static/kiro/prompt-12.md",
+    notes: [[83.58, "Hook: spec sync ran here (requirements.md changed)"], [87.25, "Hook: spec sync ran again"], [115.66, "Hook: spec sync ran again"], [158.42, "Hook: property tests ran here (a server file was saved)"], [176.67, "Hook: property tests ran again"], [197.26, "Hook: property tests ran again"], [219.88, "Hook: property tests ran again"], [241.55, "Hook: property tests ran again"], [265.7, "Hook: property tests ran again"]] },
   "10": { title: "Kiro run 10: an MCP lookup, and the honesty gate catching a line", date: "1 Dec 2026", fix: "The coordinates in this prompt are about 1 km from Libby City Hall, so the answer differs from the City Hall sample on the site. Run 11 repeats it at the sample's coordinates.", cast: "/static/kiro/run-10.cast", prompt: "/static/kiro/prompt-10.md",
     notes: [[10.95, "Hook: honesty gate ran here when the turn ended and flagged a line in index.html"]] },
 };

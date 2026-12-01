@@ -395,6 +395,25 @@ class TestNPLPolygon:
         assert len(result) == 1
         assert result[0].distance_m == 0
 
+    def test_several_boundaries_of_one_site_give_one_row_with_its_status(self):
+        # EPA publishes a site box and operable units as separate features (Bunker Hill, Idaho).
+        # Added by Claude with the switch to EPA's FAC boundary layer.
+        conn = make_db()
+        url = "https://cumulis.epa.gov/supercpad/cursites/csitinfo.cfm?id=1"
+        box = [[[-122, 37], [-121, 37], [-121, 38], [-122, 38], [-122, 37]]]
+        ou = [[[-121.6, 37.4], [-121.4, 37.4], [-121.4, 37.6], [-121.6, 37.6], [-121.6, 37.4]]]
+        insert_polygon(conn, "npl_polygons", "Big Site", box, source_url=url)
+        insert_polygon(conn, "npl_polygons", "Big Site", ou, source_url=url)
+        conn.execute(
+            "INSERT INTO npl (lon,lat,name,reported,status,substance,source_url,dataset_date) "
+            "VALUES (-121.9,37.9,'Big Site','1983-09-08','NPL Site',NULL,?,NULL)", (url,))
+        conn.execute("INSERT INTO npl_idx VALUES (1,-121.9,-121.9,37.9,37.9)")
+        result = query_npl(conn, 37.5, -121.5)
+        assert len(result) == 1
+        assert result[0].distance_m == 0
+        assert result[0].status == "NPL Site"
+        assert result[0].reported == "1983-09-08"
+
     def test_outside_npl_polygon_and_beyond_buffer(self):
         conn = make_db()
         rings = [[[-122, 37], [-121, 37], [-121, 38], [-122, 38], [-122, 37]]]

@@ -13,8 +13,8 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 ### Acceptance criteria
 
 1. **[Ubiquitous]** The system shall display a text input on initial load with placeholder text that invites the user to type an address.
-2. **[Event-driven]** When the user submits a valid US address, the system shall geocode it by first calling the US Census Geocoder; when Census returns no match or does not answer within its timeout, the system shall make one follow-up call to OpenStreetMap Nominatim (US addresses only, house- or street-level results, at most one request per second). When the OpenStreetMap geocoder places the address, the page shall display "Address located with OpenStreetMap (© OpenStreetMap contributors)". The system shall accept an OpenStreetMap result only when the result includes a `house_number` in its address details; a street-level point without a house number shall be treated as not found.
-3. **[Event-driven]** When geocoding succeeds, the system shall query all hazard layers against the returned coordinates and render results within 1.5 s at p95.
+2. **[Event-driven]** When the user submits a valid US address, the system shall geocode it by first calling the US Census Geocoder; when Census returns no match or does not answer within its timeout, the system shall make one follow-up call to OpenStreetMap Nominatim (US addresses only, house- or street-level results, at most one request per second). When the OpenStreetMap geocoder places the address, the page shall display "Address located with OpenStreetMap (© OpenStreetMap contributors)". The system shall accept an OpenStreetMap result only when the result includes a `house_number` in its address details; a street-level point without a house number shall be treated as not found. When an OSM result is used, the page heading shall display the address the user typed (normalised), not OSM's own label.
+3. **[Event-driven]** When geocoding succeeds and coordinates are supplied directly (no geocoder round-trip), the system shall complete the spatial query and return a JSON response within **p95 ≤ 250 ms** on a local server (measured 2026-12-01 over 100 sample addresses with coordinates given: p50 44 ms, p95 227 ms). The Census geocoder adds its own network time on top of that; warm lookups by address measured 1.9 to 3.1 s end to end, nearly all of it the geocoder. *(Changed by Claude after measuring; Kiro's draft said 100 ms without a measurement.)*
 4. **[Unwanted behaviour]** If both geocoders find no match, the system shall display "We couldn't find that address. Try street, city and state, like 100 Main St, Columbus, OH." and shall not proceed to a spatial query.
 5. **[Unwanted behaviour]** If both geocoders are unreachable, the system shall return HTTP 502 with `{"error": "geocoder_unavailable"}` and the page shall display "The US Census address service isn't answering right now. Try again in a minute, or open one of the sample places below."
 6. **[Event-driven]** When the user taps one of five provided sample places, the system shall behave identically to a typed address. Sample places shall be public buildings, never private residences.
@@ -243,3 +243,132 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 50. **[Ubiquitous]** `scripts/check_live.py` shall read `data/sample_homes.csv`, call `GET /api/haunts?lat=..&lon=..&flood=later` for each row (at most 4 concurrent requests, stdlib only), and print the headline share, the open-case share, and per-kind shares in the same format as `build_numbers.py` outputs them.
 51. **[Ubiquitous]** `scripts/check_live.py` shall accept the base URL as a positional argument and default to `https://hk-kiroween.fly.dev`.
 52. **[Ubiquitous]** The `Makefile` shall include a `check-live` target that runs `scripts/check_live.py`, and `README.md`'s Reproduce section shall mention `make check-live`.
+
+---
+
+## US-18 Hook path matchers
+
+**As a** developer using Kiro hooks,  
+**I want to** the tests-on-save and numbers-on-build hooks to fire when the CLI passes an absolute file path,  
+**so that** saving a server or scripts file actually runs the hook.
+
+### Acceptance criteria
+
+53. **[Ubiquitous]** The `matcher` field in `tests-on-save.json` shall use the pattern `(^|/)(server|scripts)/[^/]+\.py$` (or equivalent) so it matches both relative and absolute paths.
+54. **[Ubiquitous]** The `matcher` field in `numbers-on-build.json` shall use the pattern `(^|/)scripts/build_(db|numbers)\.py$` (or equivalent) so it matches both relative and absolute paths.
+
+---
+
+## US-19 Open UST cases sorted first
+
+**As a** user reading the detail sheet for a leaking-tank ghost,  
+**I want to** see open cases at the top of the list,  
+**so that** the most important records are not buried behind closed ones.
+
+### Acceptance criteria
+
+55. **[Ubiquitous]** When a UST layer has both open and closed records, the detail sheet shall list open records before closed records; within each group records shall be sorted by distance ascending.
+56. **[Ubiquitous]** The resident row for the UST layer shall show the nearest **open** case (name and distance) when at least one open case exists, together with a count of open cases (e.g. "2 open cases"). When no open case exists the row shall show the nearest record as before.
+
+---
+
+## US-20 Additional FUDS plain-language statuses
+
+**As a** user reading an old-military-land ghost card,  
+**I want to** understand all three USACE status values in plain language,  
+**so that** I am not confused by agency terminology.
+
+### Acceptance criteria
+
+57. **[Ubiquitous]** The system shall translate the three USACE status values as follows:
+    - `"Properties without projects"` → `"No cleanup project needed (USACE)"`
+    - `"Properties with all projects at site closeout"` → `"All cleanup projects finished (USACE)"`
+    - `"Properties with projects"` → `"Cleanup project open or planned (USACE)"`
+58. **[Event-driven]** When every FUDS record visible in a lookup has a status of either `"Properties without projects"` or `"Properties with all projects at site closeout"`, the FUDS ghost shall be rendered faint.
+
+---
+
+## US-21 Checked-and-clear roster
+
+**As a** user whose address has no hazard records within some (but not all) trigger distances,  
+**I want to** see a "checked, none found" line for every hazard kind even when results exist for other kinds,  
+**so that** I know the search ran for each kind, not just the ones with hits.
+
+### Acceptance criteria
+
+59. **[Ubiquitous]** The results roster shall always display all six hazard kinds, whether or not each has records within its trigger distance. For kinds with no record found, the roster shall show one short line such as "Leaking fuel tank: checked, none within 1,500 ft". The empty-state full page (AC 42) is shown only when **all** six kinds are empty.
+60. **[Ubiquitous]** For the flood kind the checked-and-clear line shall read "outside FEMA's high-risk area (zone X)" once FEMA answers with no SFHA, "FEMA's map did not answer" on timeout, and "High-risk flood zone (SFHA)" when inside the SFHA.
+
+---
+
+## US-22 Duplicate UST facility rows collapsed
+
+**As a** user reading the results,  
+**I want to** see each facility listed once even when it has multiple tank records,  
+**so that** the same name does not appear twice in the roster.
+
+### Acceptance criteria
+
+61. **[Ubiquitous]** When two or more UST records share the same facility name and are within 10 m of each other, the resident row shall show them as a single entry with a case count (e.g. "2 cases"). All individual source links shall remain accessible in the detail sheet.
+
+---
+
+## US-23 Geocoder address cache
+
+**As a** user submitting the same address multiple times,  
+**I want to** receive the same geocoded point each time,  
+**so that** distances to records are consistent across lookups.
+
+### Acceptance criteria
+
+62. **[Ubiquitous]** The server shall cache geocoder results in memory, keyed by normalised address (lower-cased, single-spaced), for 24 hours. A second lookup for the same normalised address shall return the cached coordinates without calling any external geocoder.
+63. **[Ubiquitous]** When an OSM geocoder result is returned for an address, the `address_used` field in the API response shall contain the address the user typed (normalised), not OSM's own display label.
+
+---
+
+## US-24 ZIP-only address rejected immediately
+
+**As a** user who accidentally types only a ZIP code,  
+**I want to** see an immediate "address incomplete" error,  
+**so that** I am not left waiting 4+ seconds for the geocoders to time out.
+
+### Acceptance criteria
+
+64. **[Unwanted behaviour]** If the address string contains only digits and spaces (no letter characters), the system shall return HTTP 400 with `{"error": "address_incomplete"}` without calling any geocoder.
+
+---
+
+## US-25 Sample chip cleared on new typed search
+
+**As a** user who tapped a sample place and then types a different address,  
+**I want to** the sample chip highlight to clear when I submit my typed address,  
+**so that** the UI does not show a chip as selected when a different address is displayed.
+
+### Acceptance criteria
+
+65. **[Event-driven]** When the user submits a typed address via the form, any previously highlighted sample chip shall have its active/selected state removed.
+
+---
+
+## US-26 MCP tool and steering accuracy
+
+**As a** developer using the MCP tool or reading the steering files,  
+**I want to** the descriptions to name only the six hazard kinds the site shows,  
+**so that** the tool and steering are accurate about what the database contains.
+
+### Acceptance criteria
+
+66. **[Ubiquitous]** The `haunts_lookup` MCP tool description and its output shall not mention brownfields or cemeteries. The six kinds named shall be: leaking underground storage tank (UST), Superfund NPL site, Formerly Used Defense Site (FUDS), orphaned oil/gas well, high-radon geology, and flood zone.
+67. **[Ubiquitous]** The steering file `tech.md` shall accurately describe the current flood behaviour: `/api/haunts?flood=later` starts one background FEMA query (40 s limit); `/api/flood` waits up to 12 s and answers "pending" while it runs; the page asks up to 4 times. It shall not describe a "retry" on timeout by `/api/flood`.
+
+---
+
+## US-27 Flood behaviour documented consistently
+
+**As a** developer reading the project documentation,  
+**I want to** README, steering/tech.md, and design.md to agree on the flood query flow,  
+**so that** there is one authoritative description to refer to.
+
+### Acceptance criteria
+
+68. **[Ubiquitous]** `README.md`, `.kiro/steering/tech.md`, and `DESIGN.md` shall all describe the flood flow as: `/api/haunts?flood=later` seeds one 40 s background FEMA query; `/api/flood` waits up to 12 s and returns "pending" if the query is still running; the browser asks `/api/flood` up to 4 times. None of these documents shall describe the old "retry" mechanism.

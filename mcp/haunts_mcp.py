@@ -122,7 +122,9 @@ def tool_haunts_lookup(params: dict) -> dict:
         "flood": None,
         "_note": (
             "Flood zone status (FEMA SFHA) is only checked live on the website "
-            "because it requires a real-time FEMA NFHL query."
+            "because it requires a real-time FEMA NFHL query. "
+            "The six hazard kinds in this database are: leaking UST, Superfund NPL, "
+            "FUDS (old military land), orphaned oil/gas well, high-radon geology, and flood zone."
         ),
     }
 
@@ -148,10 +150,15 @@ TOOLS = {
         "name": "haunts_lookup",
         "description": (
             "Look up public environmental hazard records near a US address or coordinate. "
-            "Returns records from public datasets (EPA, USACE, USGS) that exist within "
-            "the stated distance of the location. Each record means a release, site, or "
-            "feature was reported nearby — not that the address, building, or soil is "
-            "affected. Flood zone status is only available on the website (live FEMA query)."
+            "Returns records from six public datasets within the stated distance of the location: "
+            "leaking underground storage tank releases (EPA, within 1,500 ft), "
+            "Superfund NPL sites (EPA, within 1 mile or inside boundary), "
+            "Formerly Used Defense Sites (USACE FUDS, within 1 mile or inside munitions response area), "
+            "orphaned oil and gas wells (USGS, within 1 km), "
+            "high-radon geology (USGS, address inside high-potential polygon), and "
+            "flood zones (FEMA NFHL, live query — only available on the website). "
+            "Each record means a release, site, or feature was reported nearby — not that the "
+            "address, building, or soil is affected."
         ),
         "inputSchema": {
             "type": "object",

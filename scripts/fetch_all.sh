@@ -10,7 +10,7 @@ get() { local url="$1" out="$2"; shift 2; $F "$url" "data/raw/$out" "$@" > "data
 get "$EPA/UST_Finder_Feature_Layer_2/FeatureServer/1" lust.jsonl \
   --fields 'OBJECTID,LUST_ID,Name,Address,City,State,Latitude,Longitude,Coordinate_Source,Address_Match_Type,Reported_Date,Status,Substance,Closed_With_Residual_Contaminat' &
 get "$EPA/Superfund_National_Priorities_List_(NPL)_Sites_with_Status_Information/FeatureServer/0" npl.jsonl --fields '*' &
-get "$EPA/Superfund_Site_Boundaries_Public_View/FeatureServer/0" npl_boundaries.jsonl --fields '*' --geometry &
+get "$EPA/FAC_Superfund_Site_Boundaries_EPA_Public/FeatureServer/0" npl_boundaries.jsonl --fields '*' --geometry &
 get "https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/FUDS_Data/FeatureServer/1" fuds_points.jsonl --fields '*' &
 get "https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/FUDS_Data/FeatureServer/3" fuds_mrs.jsonl --fields '*' --geometry &
 get "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/US_Documented_Unplugged_Orphaned_Oil_and_Gas_Well_Dataset/FeatureServer/0" wells.jsonl \

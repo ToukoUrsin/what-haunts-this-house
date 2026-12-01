@@ -338,11 +338,9 @@ class CacheEntry:
     TTL_S = 120
 ```
 
-**`/api/haunts?flood=later`** — after returning the DB result, spawns a background thread that calls `query_flood` and stores the result in `_cache`. If an entry for those coordinates already exists and is not expired, it skips the spawn.
+**`/api/haunts?flood=later`**: after returning the DB result, spawns one background thread that calls `query_flood` with a 40 s limit (`FLOOD_QUERY_TIMEOUT_S`) and stores the result in `_cache`. If an entry for those coordinates already exists and is not expired, it skips the spawn.
 
-**`/api/flood`** — looks up the cache entry. If one exists and is pending, waits on its `event` up to `FLOOD_LATER_TIMEOUT_S`. If the wait times out, makes one more direct `query_flood` call with a 3 s timeout before returning `"timeout"`. If no cache entry exists, starts a fresh query (stores it in cache first) and waits.
-
-The retry-on-timeout behaviour satisfies AC 48: one retry attempt before `"timeout"` is returned.
+**`/api/flood`**: looks up the cache entry and waits on its `event` up to `FLOOD_LATER_TIMEOUT_S` (12 s). If the query is still running it answers `{"status": "pending"}`; the page asks up to 4 times and then shows the timeout state. If no cache entry exists, it starts a fresh query (stored in the cache first) and waits. No second query is started while one is running, because a cold FEMA answer can take 35 s and a second query only queues behind the first. *(AC 48, flood design changed by Claude after measuring cold FEMA answers.)*
 
 ---
 

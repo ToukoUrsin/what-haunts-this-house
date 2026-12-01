@@ -92,11 +92,15 @@ def validate_address(address: str) -> bool:
     Fails when:
       - longer than 200 characters
       - no leading house number (no digit before first space or comma)
+      - no letter characters at all (e.g. a bare ZIP like "90210")
       - no city component (comma-separated part after the street) AND no 5-digit ZIP
     """
     if len(address) > 200:
         return False
     if not _HOUSE_NUMBER_RE.match(address):
+        return False
+    # Require at least one letter — rejects bare ZIPs, bare numbers, digit-only strings (US-24, AC 64)
+    if not _re.search(r'[A-Za-z]', address):
         return False
     # City check: needs either a comma (separating street from city) or a 5-digit ZIP
     has_city = ',' in address
