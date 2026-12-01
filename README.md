@@ -16,7 +16,7 @@ Type a US address and see the public hazard records near it that a home listing 
 | Orphaned oil or gas well (USGS) | 2.2% | within 1 km |
 | High radon geology (USGS) | 31.9% | inside an area USGS rates high (not in the headline) |
 
-6.8% of sample addresses have two or more of the four kinds. All of these values are in [data/numbers.json](data/numbers.json), measured on commit b44554e.
+6.8% of sample addresses have two or more of the four kinds. All of these values are in [data/numbers.json](data/numbers.json), with the commit they were measured on (`git_commit`). `make numbers` takes about 20 seconds once the data is built.
 
 The sample: 2,000 addresses drawn with reservoir sampling (seed 20261201) from the US DOT National Address Database, release 24 (99,226,272 rows), leaving out addresses whose type names a non-home use (commercial, industrial, school, government, vacant land and the like). Most NAD addresses have no type, so some businesses remain. Not every state contributes to the NAD; the sample covers 46 states and territories. Only coordinates are kept and the sample file is not published.
 
