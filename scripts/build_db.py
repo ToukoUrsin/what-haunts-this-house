@@ -261,6 +261,8 @@ def nice_name(s):
         if w[0].isdigit():
             return w.lower()
         # Keep acronyms (no vowels: PCBS, USN, NJ) upper-case, except street and title abbreviations.
+        if w in FIXED:
+            return FIXED[w]
         if w in ACRONYMS or (len(w) >= 2 and not re.search(r"[AEIOUY]", w) and w not in KEEP_TITLE):
             return w
         return w.capitalize()
@@ -268,6 +270,7 @@ def nice_name(s):
 
 
 ACRONYMS = {"US", "USA", "USN", "USAF", "USMC", "USS", "EPA", "DOD", "DOE", "AFB", "NAS", "USACE", "FUDS", "UST", "LUST", "VA", "IA", "GA", "CA", "FL", "KY", "MI", "NV", "NH", "NM", "NY", "ND", "NC", "SD", "SC", "TN", "TX", "UT", "VT", "WA", "WV", "WI", "WY", "MN", "MS", "MD", "MT", "NJ", "RI", "CT", "KS", "AZ", "AR", "AK", "IL", "NE"}
+FIXED = {"PCBS": "PCBs", "PCB'S": "PCBs", "TCE": "TCE", "PCE": "PCE"}
 KEEP_TITLE = {"STN", "ST", "RD", "DR", "HWY", "BLVD", "PKWY", "LN", "CT", "MT", "FT", "JR", "SR", "MR", "MRS", "MS", "DBA", "NW", "NE", "SW", "SE", "N", "S", "W"}
 
 

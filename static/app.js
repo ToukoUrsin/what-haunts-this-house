@@ -90,9 +90,11 @@ function drawWindows(groups, flood, state) {
       b.setAttribute("role", "img");
       b.setAttribute("aria-label", "Flood zone: still asking FEMA's map");
       b.innerHTML = '<span class="dots" aria-hidden="true">…</span>';
-    } else {
+    } else if (state === "done") {
       b.setAttribute("role", "img");
       b.setAttribute("aria-label", `${L.kind}: no record within our distance`);
+    } else {
+      b.setAttribute("aria-hidden", "true");
     }
     if (state === "loading") b.tabIndex = -1;
     windows.append(b);
@@ -269,6 +271,7 @@ function showIdle() {
   flyer.hidden = false;
   flyer.classList.remove("loading", "rise");
   flyer.classList.add("idle");
+  $("#where").textContent = ""; $("#count").textContent = "";
   drawWindows({}, null, "idle");
   $("#fence").style.display = "none";
 }
