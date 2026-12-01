@@ -127,6 +127,7 @@ function render(data, where, keepMotion) {
   $("#where").textContent = where;
   const n = kinds.length;
   $("#count").textContent = n === 0 ? "No hazard records within our distances." : `${n} kind${n > 1 ? "s" : ""} of public record nearby. Tap a window or a name.`;
+  if (data.query && data.query.geocoder === "osm") $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">Address located with OpenStreetMap (© OpenStreetMap contributors)</span>');
   drawWindows(groups, data.flood, "done");
   $("#fence").style.display = groups.cemetery ? "" : "none";
   const list = $("#residents");

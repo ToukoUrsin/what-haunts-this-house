@@ -37,12 +37,13 @@ class GeocodeFallback(unittest.TestCase):
     def test_census_hit_wins(self):
         r = self.run_with(CENSUS_HIT, OSM_HOUSE)
         self.assertEqual(r.matched_address, "1 HUDSON PL, HOBOKEN, NJ, 07030")
+        self.assertEqual(r.source, "census")
 
     def test_osm_used_when_census_has_no_match(self):
         r = self.run_with(CENSUS_NONE, OSM_HOUSE)
         self.assertAlmostEqual(r.lat, 40.7388)
         self.assertTrue(r.matched_address.startswith("221 Hudson Street, Hoboken, New Jersey 07030"))
-        self.assertIn("OpenStreetMap", r.matched_address)
+        self.assertEqual(r.source, "osm")
 
     def test_city_level_osm_result_is_not_an_address(self):
         with self.assertRaises(g.AddressNotFound):
@@ -55,6 +56,7 @@ class GeocodeFallback(unittest.TestCase):
     def test_census_down_osm_up(self):
         r = self.run_with(urllib.error.URLError("down"), OSM_HOUSE)
         self.assertIn("Hudson Street", r.matched_address)
+        self.assertEqual(r.source, "osm")
 
     def test_both_down_is_unavailable(self):
         with self.assertRaises(g.GeocoderUnavailable):

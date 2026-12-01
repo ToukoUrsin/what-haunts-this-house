@@ -24,7 +24,6 @@ TIMEOUT_S = 8
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_UA = "what-haunts-this-house/1.0 (+https://github.com/ToukoUrsin/what-haunts-this-house)"
 NOMINATIM_TIMEOUT_S = 5
-OSM_SUFFIX = " · © OpenStreetMap contributors"
 _osm_lock = threading.Lock()
 _osm_last = [0.0]
 
@@ -33,6 +32,7 @@ class GeocoderResult(NamedTuple):
     lat: float
     lon: float
     matched_address: str
+    source: str = "census"  # "osm" when OpenStreetMap placed it (the page then credits OSM)
 
 
 class AddressNotFound(Exception):
@@ -64,7 +64,7 @@ def _osm(address: str) -> GeocoderResult | None:
     street = " ".join(x for x in (a.get("house_number"), a.get("road")) if x)
     town = a.get("city") or a.get("town") or a.get("village") or a.get("hamlet") or a.get("county") or ""
     label = ", ".join(x for x in (street, town, " ".join(x for x in (a.get("state"), a.get("postcode")) if x)) if x)
-    return GeocoderResult(lat=float(r["lat"]), lon=float(r["lon"]), matched_address=(label or r.get("display_name", address)) + OSM_SUFFIX)
+    return GeocoderResult(lat=float(r["lat"]), lon=float(r["lon"]), matched_address=label or r.get("display_name", address), source="osm")
 
 
 def geocode(address: str) -> GeocoderResult:

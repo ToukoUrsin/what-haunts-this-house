@@ -205,7 +205,7 @@ All error bodies are JSON with a single `"error"` key containing a machine-reada
 
 ## Error handling
 
-- **Census Geocoder timeout** (8 s) or no match: ask OpenStreetMap Nominatim once (US only, house or street level, 1 request/s). The fallback is never silent: the address line ends with "© OpenStreetMap contributors". If both fail, `404 address_not_found` or `502 geocoder_unavailable`.
+- **Census Geocoder timeout** (8 s) or no match: ask OpenStreetMap Nominatim once (US only, house or street level, 1 request/s). The fallback is never silent: the result says "Address located with OpenStreetMap (© OpenStreetMap contributors)". If both fail, `404 address_not_found` or `502 geocoder_unavailable`.
 - **FEMA timeout** (4.5 s): return `200` with `flood.status = "timeout"`. The partial result (all DB layers) is still useful.
 - **DB read error**: return `500 internal_error` and log the exception server-side. Never surface a stack trace to the client.
 - **Malformed address string**: pass to Census Geocoder as-is; return its result. If it matches, proceed; if not, return `404 address_not_found`.

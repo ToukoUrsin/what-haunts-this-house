@@ -159,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             lat, lon = coords
             address_used = f"{lat},{lon}"
+            geocoder = None
             if not coords_in_range(lat, lon):
                 self._json(400, {"error": "coordinates outside supported range"})
                 return
@@ -167,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 result = geocode(address_param)
                 lat, lon, address_used = result.lat, result.lon, result.matched_address
+                geocoder = getattr(result, "source", "census")
             except AddressNotFound:
                 self._json(404, {"error": "address_not_found"})
                 return
@@ -187,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(500, {"error": "internal_error"})
                 return
             self._json(200, {
-                "query": {"lat": haunt_result.lat, "lon": haunt_result.lon, "address_used": haunt_result.address_used},
+                "query": {"lat": haunt_result.lat, "lon": haunt_result.lon, "address_used": haunt_result.address_used, "geocoder": geocoder},
                 "haunts": [haunt_layer_to_dict(h) for h in haunt_result.haunts],
                 "flood": {"status": "pending", "zone": None, "source_url": ""},
                 "nearest": haunt_result.nearest,
@@ -233,6 +235,7 @@ class Handler(BaseHTTPRequestHandler):
                 "lat": haunt_result.lat,
                 "lon": haunt_result.lon,
                 "address_used": haunt_result.address_used,
+                "geocoder": geocoder,
             },
             "haunts": [haunt_layer_to_dict(h) for h in haunt_result.haunts],
             "flood": flood_dict,

@@ -197,3 +197,4 @@ main { flex: 1; }
   .rise .win.lit .ghost, .sheet[open], .win .dots { animation: none; }
 }
 @media (max-width: 360px) { .sign-title { font-size: 34px; } .ask-row { flex-direction: column; } .ask-row button { padding: 12px; } }
+.credit { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
