@@ -372,3 +372,20 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 ### Acceptance criteria
 
 68. **[Ubiquitous]** `README.md`, `.kiro/steering/tech.md`, and `DESIGN.md` shall all describe the flood flow as: `/api/haunts?flood=later` seeds one 40 s background FEMA query; `/api/flood` waits up to 12 s and returns "pending" if the query is still running; the browser asks `/api/flood` up to 4 times. None of these documents shall describe the old "retry" mechanism.
+
+---
+
+## US-28 Night falls (costume)
+
+*Written by Claude after the Kiro free tier's monthly limit ran out; built by Claude.*
+
+**As a** person checking an address,  
+**I want to** see the house change with what is found near it,  
+**so that** a busy address feels different from a quiet one before I read a word.
+
+### Acceptance criteria
+
+69. **[State-driven]** While no address is checked, or when nothing is found within our distances, the house shall stand at dusk with a clean face and its yard sign shall read "ALL QUIET" after a check.
+70. **[Event-driven]** When records of one or more kinds are found, night shall fall over the scene in proportion to the number of kinds (one kind: night, moon, first stars, a crack; two: deeper night, more stars, cloud, missing shingles, fog; three: a bare tree, a boarded door, a crooked chimney; four or more: a second fog bank and a red moon), the windows shall light one after another with their ghosts rising, and the yard sign's rider shall drop with the number of kinds nearby.
+71. **[Optional feature]** Where the visitor turns sound on, the reveal shall play wind as night falls and one bell per ghost as it rises, made in the browser with no audio files; sound shall be off until turned on and the choice shall be remembered on that device.
+72. **[Ubiquitous]** With prefers-reduced-motion, the scene shall show its final state with no transition or animation.

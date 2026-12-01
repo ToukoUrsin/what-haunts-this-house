@@ -87,6 +87,22 @@ function group(data) {
 // --- rendering -------------------------------------------------------------
 const flyer = $("#flyer"), windows = $("#windows"), proof = $("#proof");
 
+// The drawing is 420 x 310; the house sits at (50, 10) inside it, so window boxes (in house units) shift by that.
+const VB = { w: 420, h: 310, ox: 50, oy: 10 };
+const house = $("#house");
+
+// Night falls with the number of kinds found: n0 stays dusk, n1..n4 are cumulative (see style.css).
+function setScene(state, n) {
+  house.classList.remove("loading-sky", "done", "n0", "n1", "n2", "n3", "n4");
+  if (state === "loading") house.classList.add("loading-sky");
+  if (state !== "done") return;
+  house.classList.add("done");
+  if (n === 0) house.classList.add("n0");
+  for (let k = 1; k <= Math.min(n, 4); k++) house.classList.add("n" + k);
+  $("#rider-text").textContent = n === 0 ? "ALL QUIET" : n === 1 ? "1 KIND NEARBY" : n + " KINDS NEARBY";
+  house.style.setProperty("--rider-at", 1500 + n * 140 + "ms");
+}
+
 function drawWindows(groups, flood, state) {
   windows.innerHTML = "";
   let i = 0;
@@ -100,7 +116,7 @@ function drawWindows(groups, flood, state) {
     const quietCase = lit && isQuiet(k, recs);
     const b = document.createElement(lit || unknown ? "button" : "span");
     b.className = "win" + (L.round ? " round" : "") + (lit ? " lit" : "") + (quietCase ? " faded" : "") + (unknown && !lit ? " unknown" : "") + (pending ? " pending" : "");
-    b.style.cssText = `left:${(x / 320) * 100}%;top:${(y / 300) * 100}%;width:${(w / 320) * 100}%;height:${(h / 300) * 100}%;--i:${lit ? i++ : 0}`;
+    b.style.cssText = `left:${((x + VB.ox) / VB.w) * 100}%;top:${((y + VB.oy) / VB.h) * 100}%;width:${(w / VB.w) * 100}%;height:${(h / VB.h) * 100}%;--i:${lit ? i++ : 0}`;
     if (lit) {
       b.type = "button";
       b.setAttribute("aria-label", `${L.kind}: ${recs.length} record${recs.length > 1 ? "s" : ""}${quietCase ? ", all closed" : ""}. Open details`);
@@ -124,7 +140,54 @@ function drawWindows(groups, flood, state) {
     if (state === "loading") b.tabIndex = -1;
     windows.append(b);
   }
+  setScene(state, i);
+  return i;
 }
+
+// --- sound (off unless the visitor turns it on; made in the browser, no files) ----
+const soundBtn = $("#sound");
+let soundOn = false, audio = null;
+try { soundOn = localStorage.getItem("haunt-sound") === "1"; } catch (e) {}
+soundBtn.setAttribute("aria-pressed", String(soundOn));
+function ctx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  audio ||= new AC();
+  if (audio.state === "suspended") audio.resume();
+  return audio;
+}
+function bell(c, t, f, vol) {
+  const g = c.createGain(), g2 = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator();
+  o.frequency.value = f; o2.frequency.value = f * 2.76; g2.gain.value = 0.25;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+  o.connect(g); o2.connect(g2).connect(g); g.connect(c.destination);
+  o.start(t); o2.start(t); o.stop(t + 2.3); o2.stop(t + 2.3);
+}
+function wind(c, t, peak) {
+  const len = c.sampleRate * 4, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let j = 0; j < len; j++) d[j] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; bp.type = "bandpass"; bp.Q.value = 0.9;
+  bp.frequency.setValueAtTime(260, t); bp.frequency.linearRampToValueAtTime(620, t + 1.6); bp.frequency.linearRampToValueAtTime(300, t + 3.8);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.9);
+  src.connect(bp).connect(g).connect(c.destination); src.start(t); src.stop(t + 4);
+}
+// Wind as night falls, then one low bell per ghost as it rises (same timing as the CSS); one high chime when all is quiet.
+function playReveal(n) {
+  if (!soundOn) return;
+  const c = ctx(); if (!c) return;
+  const t0 = c.currentTime + 0.05;
+  if (n === 0) { bell(c, t0 + 0.6, 1046.5, 0.05); return; }
+  wind(c, t0, 0.05 + 0.01 * n);
+  const notes = [440, 392, 329.6, 293.7, 261.6, 220];
+  for (let j = 0; j < n; j++) bell(c, t0 + (j * 140 + 960) / 1000, notes[j % notes.length], 0.08);
+}
+soundBtn.addEventListener("click", () => {
+  soundOn = !soundOn;
+  soundBtn.setAttribute("aria-pressed", String(soundOn));
+  try { localStorage.setItem("haunt-sound", soundOn ? "1" : "0"); } catch (e) {}
+  if (soundOn) { const c = ctx(); if (c) bell(c, c.currentTime + 0.05, 659.3, 0.05); }
+});
 
 // EPA's tank status in plain words ("Unkown" is EPA's own spelling).
 function tankStatus(r) {
@@ -230,7 +293,8 @@ function render(data, where, keepMotion) {
   const n = kinds.length;
   $("#count").textContent = n === 0 ? "No hazard records within our distances." : `${n} kind${n > 1 ? "s" : ""} of public record nearby. Tap a window or a name.`;
   if (data.query && data.query.geocoder === "osm") $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">Address located with OpenStreetMap (© OpenStreetMap contributors)</span>');
-  drawWindows(groups, data.flood, "done");
+  const litN = drawWindows(groups, data.flood, "done");
+  if (!keepMotion) playReveal(litN);
   $("#fence").style.display = groups.cemetery ? "" : "none";
   $("#ghost-key").hidden = !(groups.ust || groups.superfund);
   flyer.after(proof);
@@ -240,7 +304,7 @@ function render(data, where, keepMotion) {
     if (LAYERS[k].neighbour) continue;
     if (groups[k]) {
       list.append(residentItem(k, groups[k]));
-    } else {
+    } else if (n > 0) {  // with nothing found, the "Suspiciously quiet" block lists the nearest of each kind instead
       // Checked-and-clear line for kinds with no record within trigger distance (US-21, AC 59-60)
       let clearText = null;
       if (k === "flood") {

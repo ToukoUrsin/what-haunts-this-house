@@ -52,28 +52,51 @@
     <div class="flyer-body">
       <figure class="house" id="house">
         <div class="house-art">
-        <svg viewBox="0 0 320 300" role="img" aria-labelledby="house-title">
+        <svg viewBox="0 0 420 310" role="img" aria-labelledby="house-title">
           <title id="house-title">The house, with one window per kind of public record</title>
-          <rect class="sky" x="0" y="0" width="320" height="300"/>
-          <g class="moon"><circle cx="58" cy="54" r="17" fill="#f1ecdf"/><circle cx="66" cy="48" r="15" class="sky-fill"/></g>
-          <rect class="yard" x="0" y="270" width="320" height="30"/>
-          <rect class="chimney" x="248" y="34" width="22" height="46" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
-          <path d="M28 128 160 30l132 98" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3" stroke-linejoin="round"/>
-          <rect x="44" y="120" width="232" height="150" fill="#fdfcf9" stroke="#1c1a17" stroke-width="3"/>
-          <path d="M0 270h320" stroke="#fdfcf9" stroke-width="3"/>
-          <!-- The house wears its records: each extra kind of record adds wear (CSS reveals these by how many windows are lit). -->
-          <g class="wear w1"><path d="M276 194l-8 6 5 6-9 8 4 7" fill="none" stroke="#1c1a17" stroke-width="2" stroke-linejoin="round"/></g>
-          <g class="wear w2"><path d="M63 102l15-11-1 10z" class="sky-fill"/><ellipse class="cloud" filter="url(#mist)" cx="62" cy="64" rx="38" ry="5"/></g>
-          <g class="wear w3"><path d="M44 214l7 5-3 7 8 6-2 5" fill="none" stroke="#1c1a17" stroke-width="2" stroke-linejoin="round"/></g>
-          <filter id="mist" filterUnits="userSpaceOnUse" x="-80" y="30" width="480" height="260"><feGaussianBlur stdDeviation="3.5"/></filter>
-          <g class="fog" filter="url(#mist)" aria-hidden="true"><ellipse cx="60" cy="266" rx="110" ry="7"/><ellipse cx="250" cy="270" rx="120" ry="6"/></g>
-          <rect x="140" y="200" width="40" height="70" fill="#1c1a17"/>
-          <circle cx="172" cy="236" r="2.5" fill="#fdfcf9"/>
-          <g class="fence" id="fence" style="display:none">
-            <path d="M286 270v-26m10 26v-26m10 26v-26M282 252h28" stroke="#fdfcf9" stroke-width="2"/>
+          <defs>
+            <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eee6d4"/><stop offset="1" stop-color="#f5ddb4"/></linearGradient>
+            <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121621"/><stop offset="1" stop-color="#2a3146"/></linearGradient>
+            <mask id="crescent"><circle cx="88" cy="60" r="17" fill="#fff"/><circle cx="96" cy="53" r="15" fill="#000"/></mask>
+            <filter id="mist" filterUnits="userSpaceOnUse" x="-80" y="30" width="560" height="300"><feGaussianBlur stdDeviation="3.5"/></filter>
+          </defs>
+          <!-- Night falls as kinds of record turn up: dusk when nothing is near, deep night at three or more (class n1..n4 on the figure). -->
+          <rect x="0" y="0" width="420" height="310" fill="url(#dusk)"/>
+          <rect class="sky-night" x="0" y="0" width="420" height="310" fill="url(#night)"/>
+          <g class="stars s1" fill="#f1ecdf"><circle cx="150" cy="22" r="1.3"/><circle cx="300" cy="40" r="1.1"/><circle cx="360" cy="18" r="1.4"/><circle cx="40" cy="120" r="1"/><circle cx="236" cy="16" r="1"/></g>
+          <g class="stars s2" fill="#f1ecdf"><circle cx="120" cy="96" r="1"/><circle cx="330" cy="90" r="1.2"/><circle cx="20" cy="30" r="1.2"/><circle cx="380" cy="130" r="1"/><circle cx="270" cy="70" r="0.9"/><circle cx="180" cy="8" r="1.1"/></g>
+          <g class="moon"><circle cx="88" cy="60" r="17" fill="#f1ecdf" mask="url(#crescent)"/></g>
+          <g class="wear w2" aria-hidden="true"><ellipse class="cloud" filter="url(#mist)" cx="92" cy="68" rx="40" ry="5"/></g>
+          <rect class="yard" x="0" y="280" width="420" height="30"/>
+          <g class="tree wear w3" transform="translate(6 0)" fill="none" stroke="#1c1a17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M32 281V214M32 236l-14-14M32 226l13-15M45 211l6-12M45 211l10-3M18 222l-7-10M18 222l-9 2M32 214l-4-14M28 200l-6-6M28 200l5-8"/>
+          </g>
+          <g transform="translate(50 10)">
+            <rect class="chimney" x="248" y="34" width="22" height="46" stroke="#1c1a17" stroke-width="3"/>
+            <path class="wall" d="M28 128 160 30l132 98" stroke="#1c1a17" stroke-width="3" stroke-linejoin="round"/>
+            <rect class="wall" x="44" y="120" width="232" height="150" stroke="#1c1a17" stroke-width="3"/>
+            <g class="wear w1"><path d="M276 194l-8 6 5 6-9 8 4 7" fill="none" stroke="#1c1a17" stroke-width="2" stroke-linejoin="round"/></g>
+            <g class="wear w2"><path d="M63 102l15-11-1 10z" fill="#232a3c"/><path d="M228 84l12 9-2 4-11-8z" fill="#232a3c"/></g>
+            <g class="wear w3"><path d="M44 214l7 5-3 7 8 6-2 5" fill="none" stroke="#1c1a17" stroke-width="2" stroke-linejoin="round"/></g>
+            <rect x="140" y="200" width="40" height="70" fill="#1c1a17"/>
+            <circle cx="172" cy="236" r="2.5" fill="#fdfcf9"/>
+            <g class="wear w3 boards" stroke="#1c1a17" stroke-width="2"><rect x="132" y="218" width="56" height="9" fill="#d8cdb4" transform="rotate(-16 160 222)"/><rect x="132" y="244" width="56" height="9" fill="#d8cdb4" transform="rotate(13 160 248)"/></g>
+            <g class="fence" id="fence" style="display:none">
+              <path d="M286 270v-26m10 26v-26m10 26v-26M282 252h28" stroke="#fdfcf9" stroke-width="2"/>
+            </g>
+          </g>
+          <path class="horizon" d="M0 280h420" stroke-width="3"/>
+          <g class="fog" filter="url(#mist)" aria-hidden="true"><ellipse cx="80" cy="277" rx="120" ry="7"/><ellipse cx="320" cy="281" rx="140" ry="6"/></g>
+          <g class="wear w4 fog2" filter="url(#mist)" aria-hidden="true"><ellipse cx="210" cy="268" rx="200" ry="9"/></g>
+          <g class="yard-sign" aria-hidden="true">
+            <rect x="379" y="214" width="4" height="67" fill="#1c1a17"/>
+            <rect x="350" y="214" width="62" height="22" fill="#fdfcf9" stroke="#1c1a17" stroke-width="2.5"/>
+            <text x="381" y="229" text-anchor="middle" class="sign-text">OPEN HOUSE</text>
+            <g class="rider"><path d="M356 236v6m50-6v6" stroke="#1c1a17" stroke-width="1.5"/><rect x="351" y="242" width="60" height="15" fill="#a63c17"/><text x="381" y="252.4" text-anchor="middle" class="rider-text" id="rider-text"></text></g>
           </g>
         </svg>
         <div class="windows" id="windows"></div>
+        <button type="button" class="sound" id="sound" aria-pressed="false" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         </div>
         <figcaption class="idle-note">Each window is one kind of public record. Type an address and see which ones light up.</figcaption>
         <p class="ghost-key" id="ghost-key" hidden><span class="key-ghost faded"><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg>A faint ghost: the agency has closed every case in that window.</span></p>
