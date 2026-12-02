@@ -29,7 +29,7 @@ make fetch     # ~10 GB into data/raw/: EPA, USACE, USGS ArcGIS layers + the NAD
 make data      # data/haunts.db (SQLite R*Tree), data/sources.json
 make sample    # data/sample_homes.csv (needs 7z: the NAD zip is Deflate64)
 make numbers   # data/numbers.json
-make test      # 96 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
+make test      # 144 tests, incl. Hypothesis property tests of the distance rules (pip install -r requirements-dev.txt)
 make serve     # http://localhost:8080
 make check-live  # check the live site's numbers against the same sample (no 10 GB fetch needed)
 ```
