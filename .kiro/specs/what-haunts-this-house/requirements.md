@@ -423,3 +423,20 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 78. **[Ubiquitous]** An address with a house number, a street type and a word after it ("2900 Main St Dallas") shall count as having a city, with or without a comma.
 79. **[Event-driven]** When a result is drawn and any part of the house is outside the viewport, the page shall scroll the result into view; the faint-ghost legend shall show only when a faint ghost is on the house.
 80. **[Ubiquitous]** The empty result shall say "Quiet here." (no alarm wording), the Superfund sheet's next step shall name the question to ask the seller or landlord, and a search that cancels one still running shall replace its history entry, so Back skips the abandoned address.
+
+---
+
+## US-31 No early all-clear, no unexplained codes (judge round 6)
+
+*Written by Claude from two AI judges' round-6 reviews, after the Kiro free tier's monthly limit ran out; built by Claude.*
+
+**As a** person reading a result quickly,  
+**I want to** see only answers that are final and readable,  
+**so that** I don't leave with "quiet" for a place FEMA has not answered for yet.
+
+### Acceptance criteria
+
+81. **[State-driven]** While the flood answer is pending and nothing else was found, the page shall say "Quiet so far. Still asking FEMA's flood map." instead of "Quiet here.".
+82. **[Ubiquitous]** Distances from half a mile to 2 miles shall show two decimals (1.02 mi, never "1.0 mi" for a record past the 1-mile rule), the empty state shall use the same flood wording as the result rows, and one- or two-letter substance codes shall be left out.
+83. **[Event-driven]** When the page goes back to the empty house, no sample stays highlighted and the yard sign holds no count.
+84. **[Ubiquitous]** The focus outline shall not use the error colour, and four or more kinds shall turn the moon visibly red.

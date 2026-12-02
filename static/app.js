@@ -67,14 +67,17 @@ function dist(m) {
   const ft = m * 3.28084;
   // Feet up to half a mile, so a tank at 1,480 ft never reads "0.3 mi" against a 1,500 ft rule.
   if (ft < 2640) return Math.max(10, Math.round(ft / 10) * 10).toLocaleString("en-US") + " ft (" + Math.round(m) + " m) away";
-  return (m / 1609.344).toFixed(1) + " mi (" + (m / 1000).toFixed(1) + " km) away";
+  // Two decimals under 2 miles, so a record just past the 1-mile rule never reads "1.0 mi".
+  const mi = m / 1609.344;
+  return mi.toFixed(mi < 2 ? 2 : 1) + " mi (" + (m / 1000).toFixed(1) + " km) away";
 }
 // EPA's substance field can read "Unknown,Unknown": keep each real value once, drop the unknowns.
 function cleanSubstance(s) {
   const seen = new Set();
   for (const part of String(s || "").split(/[,;]/)) {
     const p = part.trim();
-    if (p && !/^(unknown|unkown|other|none|n\/a)$/i.test(p)) seen.add(p);
+    // One- or two-letter values are agency codes with no published key, so they are left out.
+    if (p && p.length > 2 && !/^(unknown|unkown|other|none|n\/a)$/i.test(p)) seen.add(p);
   }
   return [...seen].join(", ");
 }
@@ -303,7 +306,7 @@ function render(data, where, keepMotion) {
   flyer.classList.remove("loading", "idle");
   $("#where").textContent = where;
   const n = kinds.length;
-  $("#count").textContent = n === 0 ? "No hazard records within our distances." : `${n} kind${n > 1 ? "s" : ""} of public record nearby. Tap a window or a name.`;
+  $("#count").textContent = n === 0 ? (data.flood && data.flood.status === "pending" ? "No hazard records within our distances so far. Still asking FEMA's flood map." : "No hazard records within our distances.") : `${n} kind${n > 1 ? "s" : ""} of public record nearby. Tap a window or a name.`;
   if (data.query && data.query.geocoder === "osm") $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">Address located with OpenStreetMap (© OpenStreetMap contributors)</span>');
   if (data.query && data.query.state_guessed) $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">No state given, so this is the first match. Add the state if it is the wrong town.</span>');
   const litN = drawWindows(groups, data.flood, "done");
@@ -337,6 +340,8 @@ function render(data, where, keepMotion) {
   $("#roster-title").hidden = n === 0;
   const quiet = $("#quiet");
   quiet.hidden = n !== 0;
+  const floodPending = data.flood && data.flood.status === "pending";
+  $(".quiet-line").textContent = floodPending ? "Quiet so far. Still asking FEMA's flood map." : "Quiet here.";
   if (n === 0) {
     const near = $("#nearest");
     near.innerHTML = "";
@@ -361,8 +366,8 @@ function render(data, where, keepMotion) {
     const floodLi = document.createElement("li");
     const fs = data.flood && data.flood.status;
     let floodText = fs === "pending" ? "still asking FEMA's map" : "FEMA's map did not answer";
-    if (fs === "outside_sfha") floodText = "outside FEMA's flood area";
-    else if (fs === "inside_sfha") floodText = "inside FEMA's flood area";
+    if (fs === "outside_sfha") floodText = "outside FEMA's high-risk area" + (data.flood.zone ? " (zone " + data.flood.zone + ")" : "");
+    else if (fs === "inside_sfha") floodText = "inside FEMA's high-risk area";
     floodLi.innerHTML = `<span>${esc(LAYERS.flood.kind)}</span><span>${esc(floodText)}</span>`;
     near.append(floodLi);
   }
@@ -529,6 +534,8 @@ function showIdle() {
   drawWindows({}, null, "idle");
   $("#fence").style.display = "none";
   $("#ghost-key").hidden = true;
+  document.querySelectorAll("#sample-list button.active").forEach((b) => b.classList.remove("active"));
+  $("#rider-text").textContent = "";
   $("#key").before(proof);
 }
 window.addEventListener("popstate", fromUrl);

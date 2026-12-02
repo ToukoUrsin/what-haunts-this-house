@@ -34,7 +34,7 @@ body {
 ::selection { background: var(--lit); color: var(--ink); }
 a { color: var(--rider); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 a:hover { color: var(--ink); }
-:focus-visible { outline: 3px solid var(--rider); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 main, .sign, .foot { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 var(--pad); }
 main { flex: 1; }
 
@@ -137,7 +137,7 @@ main { flex: 1; }
 .house.n1 { --ground: #1d212c; } .house.n1 .sky-night { opacity: .82; } .house.n1 .stars.s1, .house.n1 .moon { opacity: 1; translate: 0 0; } .house.n1 .w1 { opacity: 1; } .house.n1 .fog { opacity: .7; }
 .house.n2 { --wall: #f1ece1; --ground: #171a23; } .house.n2 .sky-night, .house.n2 .stars.s2, .house.n2 .w2, .house.n2 .fog { opacity: 1; }
 .house.n3 { --wall: #e7e0d0; } .house.n3 .w3 { opacity: 1; } .house.n3 .tree { scale: 1 1; } .house.n3 .chimney { transform: rotate(-5deg); }
-.house.n4 .w4 { opacity: 1; } .house.n4 .moon circle { fill: #efc3a4; }
+.house.n4 .w4 { opacity: 1; } .house.n4 .moon circle { fill: #e0745c; }
 @keyframes drift { to { transform: translateX(22px); } }
 .sound {
   position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0;
