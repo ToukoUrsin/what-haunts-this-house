@@ -25,7 +25,7 @@ const LAYERS = {
     step: "Ask the seller or landlord whether the site's cleanup reaches this street, and read EPA's page for the site: it says what was found, how far cleanup has come and whether nearby wells were affected." },
   ust: { win: [66, 138, 40, 44], kind: "Leaking fuel tank", agency: "US EPA (state tank programs)",
     rule: "within 1,500 ft (457 m), the distance EPA's own tank map uses",
-    what: "EPA's records show an underground fuel tank release was reported near this address, usually at a gas station. Most cases are cleaned up and closed; some are still open.",
+    what: "EPA's records show an underground fuel tank release was reported near this address, often at a gas station, sometimes at a business with its own tank. Most cases are cleaned up and closed; some are still open.",
     step: "Ask your state's tank program whether the case is open or closed. If the home uses a private well, ask the state program whether nearby wells were sampled as part of the investigation." },
   fuds: { win: [140, 138, 40, 44], kind: "Old military land", agency: "US Army Corps of Engineers",
     rule: "inside a munitions response area or within 1 mile (1.6 km) of the property",
@@ -310,7 +310,7 @@ function guideFor(groups, flood) {
   const inside = sf.find((r) => (r.distance_m ?? 1e9) <= 1);
   if (inside) return { k: "superfund", text: "You are inside the mapped boundary of " + cleanName(inside.name) + ", a Superfund site. Start here: ask the seller what its cleanup covers on this street." };
   const open = g("ust").filter((r) => r.open);
-  if (open.length) return { k: "ust", text: "Start with the open case: a leaking fuel tank at " + cleanName(open[0].name) + ", " + dist(open[0].distance_m) + (open.length > 1 ? " (" + open.length + " open cases nearby)" : "") + ". Ask the state tank program what it reached and whether the cleanup is still running." };
+  if (open.length) return { k: "ust", text: "Start with the open case: a leaking fuel tank at " + cleanName(open[0].name) + ", " + dist(open[0].distance_m) + (open.length > 1 ? " (" + open.length + " open cases nearby)" : "") + ". Ask the state tank program whether the cleanup is finished and what it found." };
   if (sf.length) return { k: "superfund", text: "Start with " + cleanName(sf[0].name) + ", a Superfund site " + dist(sf[0].distance_m) + ". EPA's page says how far its cleanup has come." };
   if (g("flood").length) return { k: "flood", text: "FEMA maps this address in flood zone " + (g("flood")[0].zone || "") + ", its high-risk area. Get a flood insurance quote before you sign: lenders usually require it there." };
   const fudsOpen = g("fuds").filter((r) => /properties with projects/i.test(r.status || ""));
@@ -319,7 +319,7 @@ function guideFor(groups, flood) {
   if (g("radon").length) return { k: "radon", text: "The ground here is rated high radon. Only a test says what this home has: a radon kit before you buy." };
   const pending = flood && flood.status === "pending";
   const faded = Object.keys(groups).filter((k) => !LAYERS[k].neighbour);
-  if (faded.length) return { k: faded[0], text: "Only old ghosts here: every case nearby is closed or needs no cleanup. Worth one question to the seller, not a sleepless night." + (pending ? " Still asking FEMA about flooding." : "") };
+  if (faded.length) return { k: faded[0], text: "Only old ghosts here: every case nearby is closed or needs no cleanup. Closed is not the same as never there, so ask the seller what was found." + (pending ? " Still asking FEMA about flooding." : "") };
   if (pending) return { k: null, text: "Nothing so far. Still asking FEMA's map about flooding, so don't leave yet." };
   return { k: null, text: "Nobody home. No hazard record within our distances. Suspiciously quiet, but we'll take it." };
 }
@@ -468,7 +468,8 @@ function openSheet(k, recs, floodUnknown) {
     html += `<p class="what">${esc(L.what)}</p><p class="what"><b>Shown when:</b> ${esc(L.rule)}.</p><ul class="records">`;
     // Same facility, same place: one row with the number of cases and every source link (US-22, AC 61).
     const rows = k === "ust" ? groupUst(recs) : recs.map((r) => [r]);
-    for (const grp of rows.slice(0, 12)) {
+    rows.forEach((grp, gi) => {
+      if (gi === 12) html += `</ul><details class="more"><summary>Show ${rows.length - 12} more within the same distance</summary><ul class="records">`;
       const r = grp[0];
       const name = k === "flood" ? "FEMA zone " + (r.zone || "") : k === "radon" ? (cleanName(r.name || r.area_name) || "High radon potential area") : cleanName(r.name) || L.kind;
       const bits = [];
@@ -481,16 +482,15 @@ function openSheet(k, recs, floodUnknown) {
       if (r.place_doubt) bits.push("EPA lists it in " + r.place_doubt + ", but its point sits among records from other towns, so it may be off");
       if (sharedNote(r)) bits.push(sharedNote(r));
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : k === "superfund" ? "listed " : "since ") + year(r.reported));
-      const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : "date unknown";
+      const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : k === "flood" ? "Asked live from FEMA's flood map" : "";
       const linkLabel = LINK_LABEL[k] || "Official record";
       const links = grp.map((x, i) => {
         const url = x.source_url || x.url;
         return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(linkLabel + (grp.length > 1 ? " " + (i + 1) : ""))}</a>` : "";
       }).join(" ");
-      html += `<li><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span><span class="meta date-fetched">${esc(dateLabel)}</span>${links}</li>`;
-    }
-    html += "</ul>";
-    if (rows.length > 12) html += `<p class="meta">and ${rows.length - 12} more within the same distance.</p>`;
+      html += `<li><span class="plate">${esc(name)}</span><span class="meta">${esc(bits.join(" · "))}</span>${dateLabel ? `<span class="meta date-fetched">${esc(dateLabel)}</span>` : ""}${links}</li>`;
+    });
+    html += rows.length > 12 ? "</ul></details>" : "</ul>";
     html += `<div class="step"><b>What to do</b>${esc(L.step)}</div><p class="src">Source: ${esc(L.agency)}. This record places a public data point near this address; it is not a test of the home. <a href="/methods">Method</a></p>`;
   }
   $("#sheet-body").innerHTML = html;
@@ -511,18 +511,16 @@ function setBusy(on) {
 function showError(msg) { err.textContent = msg; err.hidden = !msg; }
 
 const MESSAGES = {
-  address_not_found: "No house answers at that address. Try street, city and state, like 100 Main St, Columbus, OH.",
-  address_incomplete: "Ghosts need a door to knock on: type a house number, street and city, like 100 Main St, Columbus, OH.",
+  address_not_found: "No house answers at that address. Try street, city and state, like 350 5th Ave, New York, NY.",
+  address_incomplete: "Ghosts need a door to knock on: type a house number, street and city, like 350 5th Ave, New York, NY.",
   geocoder_unavailable: "The US Census address service isn't answering right now. Try again in a minute, or open one of the sample places below.",
   coordinates_outside_supported_range: "That location is outside the United States. We only hold US public records.",
   network: "We couldn't reach the server. Check your connection and try again.",
   outside_us: "Our ghosts only haunt the United States: we hold US public records, so try a US street address.",
 };
-let inflightPushed = false;  // a search still running added a history entry
 
 async function lookup(params, where, push) {
   // A new search that cancels one still running replaces its history entry, so Back skips the abandoned address.
-  const replaceEntry = Boolean(inflight) && inflightPushed;
   if (inflight) inflight.abort();
   if (lastCtl) lastCtl.abort();
   const ctl = (inflight = lastCtl = new AbortController());
@@ -536,8 +534,6 @@ async function lookup(params, where, push) {
   $("#count").textContent = "Checking public records…";
   drawWindows({}, null, "loading");
   $("#residents").innerHTML = ""; $("#neighbours").innerHTML = ""; $("#quiet").hidden = true; $("#fence").style.display = "none";
-  if (push) history[replaceEntry ? "replaceState" : "pushState"](params, "", "?" + new URLSearchParams(params));
-  inflightPushed = Boolean(push);
   $("#ghost-key").hidden = true;
   $("#guide").hidden = true;
   flyer.after(proof);
@@ -548,6 +544,8 @@ async function lookup(params, where, push) {
     const data = await res.json().catch(() => ({ error: "internal_error" }));
     if (!res.ok || data.error) throw Object.assign(new Error(data.error || "internal_error"), { slug: String(data.error || "").replace(/\s+/g, "_") });
     const used = data.query && (data.query.address_used || data.query.matched_address);
+    // Only a search that found a house gets a history entry, so Back never walks through error states.
+    if (push) history.pushState(params, "", "?" + new URLSearchParams(params));
     render(data, params.label || used || where);
     // Bring the house into view once it is drawn when any of it is below the fold (a shared link or reload starts at the top).
     const hb = $("#house").getBoundingClientRect();
@@ -560,7 +558,7 @@ async function lookup(params, where, push) {
     showError(MESSAGES[e.slug] || (e instanceof TypeError ? MESSAGES.network : "Something went wrong on our end. Try again, or open one of the sample places below."));
     input.focus();
   } finally {
-    if (inflight === ctl) { inflight = null; inflightPushed = false; setBusy(false); }
+    if (inflight === ctl) { inflight = null; setBusy(false); }
   }
 }
 

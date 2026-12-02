@@ -458,3 +458,19 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 87. **[Event-driven]** When a result is drawn, a guide ghost shall say in one sentence where to start (inside a Superfund boundary, then the nearest open tank case, a listed Superfund site, a flood zone, a military cleanup project, an orphaned well, radon geology; otherwise old closed cases, a pending flood answer, or a quiet house), its window shall beckon, and tapping the guide shall open that window's records.
 88. **[Ubiquitous]** Leaking-tank records with the same facility name shall be one row in the sheet, saying how many map points they sit on; a record whose exact map point the agency also gave to differently named facilities shall say its real place may be elsewhere (`shared_point` in the API).
 89. **[Ubiquitous]** Error messages shall stay specific and a little playful ("No house answers at that address.", "Our ghosts only haunt the United States"), and links to raw agency tables shall say they are raw data rows.
+
+## US-33 Data a stranger can trust on the first try (judge round 7)
+
+*Written by Claude from two AI judges' round-7 reviews, after the Kiro free tier's monthly limit ran out; built by Claude.*
+
+**As a** first-time visitor typing my own address,  
+**I want to** get records that are really near me, every record behind a ghost, and copy that neither shrugs off closed cases nor breaks on the example it gives me,  
+**so that** I trust the house on the first try.
+
+### Acceptance criteria
+
+90. **[Ubiquitous]** An old military property whose exact map point the Corps also gave to two or more differently named properties (a shared default point, such as 42 Seattle properties on one downtown coordinate) shall be left out, as tank records on a shared default point are, and numbers.json shall be re-measured with the same rule.
+91. **[Event-driven]** When a window holds more than 12 rows, the sheet shall show the rest behind a "Show N more" control, each row with its own source link.
+92. **[Ubiquitous]** Only a search that found a house shall add a history entry; Back shall never walk through error states.
+93. **[Ubiquitous]** The input's placeholder and the example address in error messages shall be an address the geocoder finds.
+94. **[Ubiquitous]** The faint-only guide shall not play closed cases down ("Closed is not the same as never there"); the tank description shall say "often at a gas station"; a flood row without a dataset date shall say it was asked live from FEMA's map; dusk shall have no moon (the moon needs a live kind); and the page's text colour shall switch at the middle of the day-to-night fade, so text never sits grey on grey.

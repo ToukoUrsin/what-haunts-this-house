@@ -113,7 +113,7 @@ def find_haunts(lat: float, lon: float) -> HauntResult
    b. Point buffer: R\*Tree range query within bbox bounding 1,609 m, filter by distance ≤ 1,609 m.
    Trigger if either sub-query returns a row.
 
-3. **FUDS** — Same two-sub-query structure as Superfund (MRS polygon OR property point within 1,609 m).
+3. **FUDS** — Same two-sub-query structure as Superfund (MRS polygon OR property point within 1,609 m). A property point that the Corps also gave to two or more differently named properties (`fuds_point_names(conn, lat, lon) >= SHARED_FUDS_MIN`, 3) is a shared default point and is left out; MRS polygon hits are kept. *(US-33, AC 90)*
 
 4. **Orphaned wells** — R\*Tree range query within bbox bounding 1,000 m, filter by distance ≤ 1,000 m.
 

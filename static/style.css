@@ -25,7 +25,7 @@ body {
   --field: #fff;
   --card: #fff;
   margin: 0;
-  transition: background-color 1600ms cubic-bezier(.2,.7,.2,1) 300ms, color 1200ms ease 500ms;
+  transition: background-color 900ms ease-in-out 300ms, color 250ms linear 650ms;
   background: var(--paper);
   color: var(--ink);
   font: 400 17px/1.45 "Archivo", system-ui, sans-serif;
@@ -117,7 +117,7 @@ main { flex: 1; }
 /* Night falls. Dusk while the house is unchecked or quiet; each kind of record found makes it later
    (JS sets n1..n4 on the figure, cumulative). Everything below is the one authored moment. */
 .house { --wall: #fdfcf9; --ground: #ddcdab; --ease: cubic-bezier(.2,.7,.2,1); --ink: #1c1a17; --paper: #fdfcf9; --dark: #2b2824; --rule: #ddd7ca; --muted: #5b564d; }
-.house.dusk .sky-night { opacity: .5; } .house.dusk .moon { opacity: .75; translate: 0 6px; } .house.dusk .stars.s1 { opacity: .6; } .house.dusk .fog { opacity: .5; }
+.house.dusk .sky-night { opacity: .4; } .house.dusk .stars.s1 { opacity: .45; } .house.dusk .fog { opacity: .5; }
 .house .wall { fill: var(--wall); transition: fill 1200ms var(--ease) 600ms; }
 .house .chimney { fill: var(--wall); transform-box: fill-box; transform-origin: 50% 100%; transition: fill 1200ms var(--ease) 600ms, transform 900ms var(--ease) 1500ms; }
 .house .yard { fill: var(--ground); transition: fill 1400ms var(--ease); }
@@ -245,6 +245,7 @@ main { flex: 1; }
 .sheet .what { margin: 0 0 12px; }
 .sheet .step { margin: 14px 0; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--card); }
 .sheet .step b { display: block; }
+.sheet details.more summary { cursor: pointer; font-weight: 700; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
 .records { list-style: none; padding: 0; margin: 0; }
 .records li { padding: 10px 0; border-top: 1.5px solid var(--rule); }
 .records .plate { font-size: 17px; }

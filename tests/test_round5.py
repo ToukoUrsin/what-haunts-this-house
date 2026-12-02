@@ -54,7 +54,8 @@ class TestPageText(unittest.TestCase):
     def test_legend_scroll_history(self):
         self.assertIn('#windows .win.faded', self.app)
         self.assertIn('hb.bottom > innerHeight', self.app)
-        self.assertIn('"replaceState" : "pushState"', self.app)
+        # A cancelled or failed search adds no history entry: only a found house is pushed (US-33, AC 92).
+        self.assertIn('if (push) history.pushState(params', self.app)
 
 
 if __name__ == "__main__":

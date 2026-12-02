@@ -31,6 +31,7 @@ def spec():
     tasks = (d / "tasks.md").read_text()
     n_ac = len(re.findall(r"^\d+\. \*\*\[", req, re.M))
     n_us = len(re.findall(r"^## US-\d+", req, re.M))
+    by_claude = [m.group(1) for m in re.finditer(r"^## (US-\d+)[^\n]*\n+\*Written by Claude", req, re.M)]
     done = len(re.findall(r"^\s*- \[x\]", tasks, re.M | re.I))
     todo = len(re.findall(r"^\s*- \[ \]", tasks, re.M))
     removed = len(re.findall(r"^\s*- \*\*T\d+\*\* \*\(removed\)\*", tasks, re.M))
@@ -39,7 +40,7 @@ def spec():
         rows.append(f'<tr><td><a href="{REPO}/blob/main/.kiro/specs/what-haunts-this-house/{f}"><code>{f}</code></a></td><td>{n} lines</td></tr>')
     first = re.search(r"^## (US-1[^\n]*)\n+(.*?)\n### ", req, re.M | re.S)
     story = " ".join(first.group(2).split()) if first else ""
-    return n_us, n_ac, done, todo, removed, "".join(rows), story
+    return n_us, n_ac, done, todo, removed, "".join(rows), story, by_claude
 
 
 def hooks():
@@ -133,7 +134,8 @@ def verify():
 
 
 def main():
-    n_us, n_ac, done, todo, removed, spec_rows, story = spec()
+    n_us, n_ac, done, todo, removed, spec_rows, story, by_claude = spec()
+    claude_note = f" Claude wrote {len(by_claude)} of the stories ({by_claude[0]} to {by_claude[-1]}) after Kiro's free tier ran out; Kiro wrote the rest." if by_claude else ""
     servers, mcp_tools = mcp()
     n_tests, n_pbt = tests()
     page = f"""<!doctype html>
@@ -158,7 +160,7 @@ def main():
   <h2>Watch Kiro work</h2>
   <p>Replays of the terminal recordings of four Kiro CLI runs, with the prompt each one was given: <a href="/static/kiro/replay.html?run=12">run 12</a>, where Kiro took eleven fixes from a third review and the property tests ran on every server save, until the free tier's monthly limit ran out; <a href="/static/kiro/replay.html?run=9">run 9</a>, where Kiro took nine fixes from two rounds of review by AI judge agents, wrote them into the spec, built them and ran its tests; <a href="/static/kiro/replay.html?run=11">run 11</a>, where it answers a lookup through the MCP server; and <a href="/static/kiro/replay.html?run=10">run 10</a>, where the honesty gate flagged a line and Kiro checked it.</p>
   <h2>The spec</h2>
-  <p>Kiro turned a one-page brief into a spec: {n_us} user stories with {n_ac} acceptance criteria in EARS notation, a design, and a task list ({done} tasks done, {todo} open, {removed} removed with the dropped brownfield and cemetery layers).</p>
+  <p>Kiro turned a one-page brief into a spec, now {n_us} user stories with {n_ac} acceptance criteria in EARS notation, a design, and a task list ({done} tasks done, {todo} open, {removed} removed with the dropped brownfield and cemetery layers).{claude_note}</p>
   <table class="rules"><tbody>{spec_rows}</tbody></table>
   <p class="meta">First story: {md_inline(story)}</p>
   <h2>Hooks</h2>

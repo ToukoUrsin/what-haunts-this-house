@@ -274,6 +274,18 @@ def query_npl(conn: sqlite3.Connection, lat: float, lon: float) -> list:
     return hits[:MAX_RECORDS_PER_LAYER]
 
 
+SHARED_FUDS_MIN = 3   # this many differently named properties on one exact point = a shared default point
+
+
+def fuds_point_names(conn: sqlite3.Connection, lat: float, lon: float) -> int:
+    """How many differently named FUDS properties the Corps mapped to exactly this point."""
+    return conn.execute(
+        "SELECT count(DISTINCT lower(trim(t.name))) FROM fuds_idx i JOIN fuds t ON t.id = i.id "
+        "WHERE i.minLon <= ? AND i.maxLon >= ? AND i.minLat <= ? AND i.maxLat >= ? AND t.lat = ? AND t.lon = ?",
+        (lon, lon, lat, lat, lat, lon),
+    ).fetchone()[0]
+
+
 def query_fuds(conn: sqlite3.Connection, lat: float, lon: float) -> list:
     """
     Return FUDS records if:
@@ -302,7 +314,29 @@ def query_fuds(conn: sqlite3.Connection, lat: float, lon: float) -> list:
             if name:
                 hit_names.add(name)
 
-    point_records = _query_point_layer(conn, "fuds", "fuds_idx", lat, lon, DIST_FUDS_M)
+    # Property points. The Corps put some properties on a shared default point (42 Seattle properties sit on one
+    # downtown coordinate, 15 sit at 0,0). Like tank records on a shared default point, properties whose point
+    # is shared with SHARED_FUDS_MIN - 1 or more other properties are left out: their real place is unknown (US-33).
+    minLon, maxLon, minLat, maxLat = bbox_for_radius(lat, lon, DIST_FUDS_M)
+    rows = conn.execute(
+        "SELECT t.name, t.lat, t.lon, t.reported, t.status, t.substance, t.source_url, t.dataset_date "
+        "FROM fuds_idx i JOIN fuds t ON t.id = i.id "
+        "WHERE i.minLon <= ? AND i.maxLon >= ? AND i.minLat <= ? AND i.maxLat >= ?",
+        (maxLon, minLon, maxLat, minLat),
+    ).fetchall()
+    shared = {}
+    point_records = []
+    for name, rlat, rlon, reported, status, substance, source_url, dataset_date in rows:
+        d = haversine_m(lat, lon, rlat, rlon)
+        if d > DIST_FUDS_M:
+            continue
+        if (rlat, rlon) not in shared:
+            shared[(rlat, rlon)] = fuds_point_names(conn, rlat, rlon)
+        if shared[(rlat, rlon)] >= SHARED_FUDS_MIN:
+            continue
+        point_records.append(Record(name=name, distance_m=d, reported=reported, status=status,
+                                    substance=substance, source_url=source_url, dataset_date=dataset_date))
+    point_records.sort(key=lambda r: r.distance_m)
     for rec in point_records:
         if rec.name not in hit_names:
             hits.append(rec)

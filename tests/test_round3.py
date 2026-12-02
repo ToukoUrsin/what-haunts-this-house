@@ -278,11 +278,11 @@ class TestDuplicateUstCollapse(unittest.TestCase):
         self.assertIn("10", src)
 
     def test_all_source_links_in_detail_sheet(self):
-        """openSheet renders up to 12 records so all source links are accessible."""
+        """openSheet renders every record (past 12 behind "Show N more", US-33 AC 91) so all source links are kept."""
         src = self._app_js()
         idx_open = src.find("function openSheet")
-        idx_slice = src.find(".slice(0, 12)", idx_open)
-        self.assertGreater(idx_slice, idx_open,
+        idx_more = src.find('details class="more"', idx_open)
+        self.assertGreater(idx_more, idx_open,
                            "openSheet must render all records so individual source links are kept")
 
 
