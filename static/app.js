@@ -453,7 +453,7 @@ const MESSAGES = {
   geocoder_unavailable: "The US Census address service isn't answering right now. Try again in a minute, or open one of the sample places below.",
   coordinates_outside_supported_range: "That location is outside the United States. We only hold US public records.",
   network: "We couldn't reach the server. Check your connection and try again.",
-  outside_us: "This only covers US addresses. We hold US public records only.",
+  outside_us: "This covers US addresses only. We hold US public records.",
 };
 let inflightPushed = false;  // a search still running added a history entry
 

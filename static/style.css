@@ -176,7 +176,7 @@ main { flex: 1; }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes rise { from { translate: 0 70%; opacity: 0; } 60% { translate: 0 -12%; opacity: 1; } to { translate: 0 0; opacity: 1; } }
 .win.lit:not(.faded) .ghost use { animation: hover 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * -1.1s); }
-@keyframes hover { 50% { transform: translateY(-2.5px); } }
+@keyframes hover { 50% { transform: translateY(-5px); } }
 .ghost-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 10px 0 0; font-size: 14px; color: var(--muted); }
 .ghost-key[hidden] { display: none; }
 .key-ghost { display: inline-flex; align-items: center; gap: 6px; }
