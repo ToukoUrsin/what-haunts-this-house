@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-02T00:07:30.512838+00:00",
-  "git_commit": "27569b1",
+  "generated_at": "2026-12-02T00:35:24.624440+00:00",
+  "git_commit": "3eb175a",
   "ust_release_count": 481923,
   "npl_site_count": 1840,
   "npl_polygon_count": 2118,
@@ -37,6 +37,8 @@
     7.4,
     9.9
   ],
+  "share_open_tank_case_point_not_in_doubt_pct": 8.6,
+  "share_fuds_open_project_pct": 0.5,
   "baselines": {
     "listing_page": {
       "what": "Records of these four kinds shown on a Zillow, Redfin or Realtor.com listing page",
@@ -56,7 +58,6 @@
     "scope": "addresses",
     "seed": 20261201,
     "nad_lines": 99226272,
-    "residential_candidates": 99226272,
     "states_in_sample": 46,
     "addr_type_in_reservoir": {
       "UNKNOWN": 6460,
@@ -188,6 +189,9 @@
       "COMMUNICATION BOX": 1,
       "@TRIM(CHURCH CABIN)": 1
     },
+    "reservoir_rows": 8000,
+    "reservoir_left_out_non_home": 142,
+    "how": "reservoir sampling over all nad_lines, then addresses whose type names a non-home use are left out of the reservoir, then the first sample_size of the rest (shuffled, same seed) are kept",
     "source": "US DOT National Address Database, release 24 (https://www.transportation.gov/gis/national-address-database)",
     "rule": "every NAD address except ones whose type names a non-residential use (commercial, industrial, educational, government, retail, vacant land, ...); most addresses are typed Unknown and are kept"
   }
