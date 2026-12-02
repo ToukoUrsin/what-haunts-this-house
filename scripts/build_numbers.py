@@ -150,7 +150,7 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
         f"Superfund site, old military site or orphaned well record. "
         f"{open_pct}% are near a leaking tank case that is still open. "
         f"A Superfund-only check finds {superfund_pct}%. "
-        f"Listing pages have no section for any of these."
+        f"The big listing sites show no section for any of these."
     )
 
     return {

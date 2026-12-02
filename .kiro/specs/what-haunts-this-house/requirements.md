@@ -228,7 +228,7 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 
 ### Acceptance criteria
 
-49. **[Ubiquitous]** The `headline.sentence` field in `data/numbers.json` shall be generated as: `"of {sample_size:,} random US street addresses are within our distance of a leaking fuel tank, Superfund site, old military site or orphaned well record. {open_pct}% are near a leaking tank case that is still open. A Superfund-only check finds {superfund_pct}%. Listing pages have no section for any of these."` where every number is computed from the proof-run data.
+49. **[Ubiquitous]** The `headline.sentence` field in `data/numbers.json` shall be generated as: `"of {sample_size:,} random US street addresses are within our distance of a leaking fuel tank, Superfund site, old military site or orphaned well record. {open_pct}% are near a leaking tank case that is still open. A Superfund-only check finds {superfund_pct}%. The big listing sites show no section for any of these."` where every number is computed from the proof-run data.
 
 ---
 

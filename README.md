@@ -6,7 +6,7 @@ Type a US address and see the public hazard records near it that a home listing 
 
 ## The number
 
-Of 2,000 randomly drawn US street addresses, **8.6%** are within 1,500 ft of a leaking fuel tank case that is still open (95 percent Wilson interval 7.4 to 9.9), and **38%** are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record (36.1 to 40.4). A Superfund-only check with the same 1-mile rule finds 2.4%. Listing pages have no section for any of these.
+Of 2,000 randomly drawn US street addresses, **8.6%** are within 1,500 ft of a leaking fuel tank case that is still open (95 percent Wilson interval 7.4 to 9.9), and **38%** are within our distance of at least one leaking fuel tank, Superfund site, old military site or orphaned well record (36.1 to 40.4). A Superfund-only check with the same 1-mile rule finds 2.4%. The big listing sites show no section for any of these.
 
 | Kind | Share of sample addresses | Rule |
 |---|---|---|

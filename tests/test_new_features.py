@@ -495,14 +495,14 @@ class TestHeadlineSentence(unittest.TestCase):
         self.assertIn("headline_sentence", src)
         self.assertIn("open_pct", src)
         self.assertIn("superfund_pct", src)
-        self.assertIn("Listing pages have no section", src)
+        self.assertIn("The big listing sites show no section", src)
 
     def test_headline_sentence_contains_required_parts(self):
         src = (ROOT / "scripts" / "build_numbers.py").read_text()
         self.assertIn("random US street addresses", src)
         self.assertIn("leaking tank case that is still open", src)
         self.assertIn("A Superfund-only check finds", src)
-        self.assertIn("Listing pages have no section for any of these", src)
+        self.assertIn("The big listing sites show no section for any of these", src)
 
     def test_numbers_json_headline_sentence_format(self):
         """If numbers.json exists, its headline sentence must include the computed parts."""
@@ -513,7 +513,7 @@ class TestHeadlineSentence(unittest.TestCase):
         sentence = numbers.get("headline", {}).get("sentence", "")
         self.assertIn("leaking tank case that is still open", sentence)
         self.assertIn("Superfund-only check finds", sentence)
-        self.assertIn("Listing pages have no section", sentence)
+        self.assertIn("The big listing sites show no section", sentence)
 
 
 # ---------------------------------------------------------------------------

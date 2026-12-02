@@ -354,7 +354,7 @@ sentence = (
     f"Superfund site, old military site or orphaned well record. "
     f"{share(open_tank_count):.0f}% are near a leaking tank case that is still open. "
     f"A Superfund-only check finds {share(hits['superfund']):.0f}%. "
-    f"Listing pages have no section for any of these."
+    f"The big listing sites show no section for any of these."
 )
 ```
 
