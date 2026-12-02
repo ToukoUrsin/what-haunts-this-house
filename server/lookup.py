@@ -6,6 +6,7 @@ All distance thresholds are defined here as named constants.
 
 import json
 import math
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from typing import Optional
@@ -106,6 +107,7 @@ class Record:
     dataset_date: Optional[str]
     open: bool = False       # True iff status == "Open" (UST records)
     place_doubt: Optional[str] = None   # UST: the agency's town, when the point sits among records from other towns
+    shared_point: int = 0    # UST: other facility names the agency mapped to exactly this point (0 = none)
 
 
 @dataclass
@@ -177,6 +179,20 @@ def _query_point_layer(conn, table, idx_table, lat, lon, radius_m):
 # Layer-specific queries
 # ---------------------------------------------------------------------------
 
+_JUNK_FACILITY = {"unknown", "no location aid", "property", "commercial property", "n a", "none", "in dot row"}
+
+
+def _facility_key(name) -> str:
+    """Facility name without case numbers or punctuation, first two words: "Loaf 'N Jug 729 #429" and
+    "Loaf 'N Jug 729 #5267" are one operator; "D.C. Public Library" and "The Westchester Corporation." are not."""
+    s = re.sub(r"#\s*\w+", " ", str(name or "").lower())
+    s = re.sub(r"[^a-z ]+", " ", s.replace("'", ""))
+    s = " ".join(w for w in s.split() if w != "the")
+    if s in _JUNK_FACILITY:
+        return ""
+    return " ".join(s.split()[:2])
+
+
 def query_ust(conn: sqlite3.Connection, lat: float, lon: float) -> list:
     """Return UST release records within 457 m. Open cases come first, then closed, both sorted by distance."""
     recs = _query_point_layer(conn, "ust", "ust_idx", lat, lon, DIST_UST_M)
@@ -186,6 +202,25 @@ def query_ust(conn: sqlite3.Connection, lat: float, lon: float) -> list:
         if has_doubt and r.source_url:
             row = conn.execute("SELECT place_doubt FROM ust WHERE source_url = ? LIMIT 1", (r.source_url,)).fetchone()
             r.place_doubt = row[0] if row else None
+    # Several differently named facilities on one exact point usually means the agency placed them all at a
+    # shared or default coordinate, so each one's real place may be elsewhere (US-32).
+    seen = {}
+    for r in recs:
+        if not r.source_url:
+            continue
+        pt = conn.execute("SELECT lat, lon, name FROM ust WHERE source_url = ? LIMIT 1", (r.source_url,)).fetchone()
+        if not pt:
+            continue
+        key = (pt[0], pt[1])
+        if key not in seen:
+            names = conn.execute(
+                "SELECT DISTINCT lower(trim(t.name)) FROM ust_idx i JOIN ust t ON t.id = i.id "
+                "WHERE i.minLon <= ? AND i.maxLon >= ? AND i.minLat <= ? AND i.maxLat >= ? AND t.lat = ? AND t.lon = ?",
+                (pt[1], pt[1], pt[0], pt[0], pt[0], pt[1]),
+            ).fetchall()
+            seen[key] = {_facility_key(n[0]) for n in names} - {""}
+        others = seen[key] - {_facility_key(pt[2])}
+        r.shared_point = len(others)
     # Open cases first, then closed; within each, records whose point is in doubt go last, then by distance
     recs.sort(key=lambda r: (not r.open, r.place_doubt is not None, r.distance_m))
     return recs

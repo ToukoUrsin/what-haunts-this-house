@@ -22,7 +22,10 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
+  --field: #fff;
+  --card: #fff;
   margin: 0;
+  transition: background-color 1600ms cubic-bezier(.2,.7,.2,1) 300ms, color 1200ms ease 500ms;
   background: var(--paper);
   color: var(--ink);
   font: 400 17px/1.45 "Archivo", system-ui, sans-serif;
@@ -71,7 +74,7 @@ main { flex: 1; }
 .ask-row { display: flex; gap: 8px; }
 .ask input {
   flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 12px 12px;
-  border: 2px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 0; background: var(--field); color: var(--ink);
 }
 .ask input::placeholder { color: #8a8478; }
 .ask button, .samples button {
@@ -113,7 +116,8 @@ main { flex: 1; }
 .house svg { display: block; width: 100%; height: auto; }
 /* Night falls. Dusk while the house is unchecked or quiet; each kind of record found makes it later
    (JS sets n1..n4 on the figure, cumulative). Everything below is the one authored moment. */
-.house { --wall: #fdfcf9; --ground: #ddcdab; --ease: cubic-bezier(.2,.7,.2,1); }
+.house { --wall: #fdfcf9; --ground: #ddcdab; --ease: cubic-bezier(.2,.7,.2,1); --ink: #1c1a17; --paper: #fdfcf9; --dark: #2b2824; --rule: #ddd7ca; --muted: #5b564d; }
+.house.dusk .sky-night { opacity: .5; } .house.dusk .moon { opacity: .75; translate: 0 6px; } .house.dusk .stars.s1 { opacity: .6; } .house.dusk .fog { opacity: .5; }
 .house .wall { fill: var(--wall); transition: fill 1200ms var(--ease) 600ms; }
 .house .chimney { fill: var(--wall); transform-box: fill-box; transform-origin: 50% 100%; transition: fill 1200ms var(--ease) 600ms, transform 900ms var(--ease) 1500ms; }
 .house .yard { fill: var(--ground); transition: fill 1400ms var(--ease); }
@@ -239,7 +243,7 @@ main { flex: 1; }
 .sheet-close button { font: inherit; font-weight: 700; background: var(--paper); border: 1.5px solid var(--ink); padding: 6px 12px; cursor: pointer; }
 .sheet h2 { font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: 28px; line-height: 1; margin: 4px 0 10px; }
 .sheet .what { margin: 0 0 12px; }
-.sheet .step { margin: 14px 0; padding: 10px 12px; border: 1.5px solid var(--ink); background: #fff; }
+.sheet .step { margin: 14px 0; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--card); }
 .sheet .step b { display: block; }
 .records { list-style: none; padding: 0; margin: 0; }
 .records li { padding: 10px 0; border-top: 1.5px solid var(--rule); }
@@ -271,3 +275,41 @@ main { flex: 1; }
 @media (max-width: 600px) { .flyer-addr { font-size: 24px; } }
 @media (max-width: 360px) { .sign-title { font-size: 34px; } .ask-row { flex-direction: column; } .ask-row button { padding: 12px; } }
 .credit { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+
+/* The page takes on the night (US-32). body.night: at least one live kind (open case, listed site, flood zone,
+   radon geology). body.dusk: only old, closed cases. The house drawing keeps its own colours (scoped above). */
+body.night {
+  --paper: #10131b; --ink: #ece6d6; --muted: #a8a294; --rule: #2b3040; --rider: #e8806a; --field: #171b26; --card: #171b26;
+  color-scheme: dark;
+}
+body.dusk { --paper: #ece4d4; --rule: #cfc5b0; --field: #f6f1e6; --card: #f6f1e6; }
+body.night .sign-rider { background: #a63c17; }
+body.night .ask input::placeholder { color: #807a6e; }
+body.night .ask-row button { background: var(--ink); color: #10131b; border-color: var(--ink); }
+body.night .ask-row button:hover { background: var(--rider); border-color: var(--rider); }
+body.night .samples button:hover { background: var(--ink); color: #10131b; }
+body.night .resident svg path, body.night .guide svg path { fill: #ece6d6; }
+body.night .sheet::backdrop { background: rgba(0,0,0,.6); }
+body.night .flyer, body.night .proof { border-color: var(--ink); }
+body.night ::selection { color: #1c1a17; }
+
+/* The guide ghost: one plain sentence on where to start; tapping it opens that window's records. */
+.guide {
+  display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; width: 100%; margin: 0 0 16px;
+  padding: 12px 14px; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+  font: inherit; font-size: 16px; line-height: 1.4; text-align: left; cursor: default;
+}
+.guide[hidden] { display: none; }
+.guide.go { cursor: pointer; }
+.guide.go .guide-text::after { content: " ›"; color: var(--rider); font-weight: 800; }
+.guide.go:hover { border-color: var(--rider); }
+.guide svg { width: 34px; height: 41px; animation: hover 3.6s ease-in-out infinite; }
+.rise .guide { animation: fadein 500ms ease-out both; animation-delay: 1900ms; }
+/* The window the guide talks about beckons: a slow ring, after the ghosts have risen. */
+.win.beckon { outline: 3px solid #e0745c; outline-offset: 3px; animation: beckon 2.4s ease-in-out 2.2s infinite; }
+.win.round.beckon { outline: none; box-shadow: 0 0 0 3px #e0745c, 0 6px 18px rgba(243, 205, 85, .45); }
+@keyframes beckon { 50% { outline-offset: 7px; outline-color: rgba(224,116,92,.35); } }
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+  .guide svg, .rise .guide, .win.beckon { animation: none; }
+}

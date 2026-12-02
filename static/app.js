@@ -54,8 +54,8 @@ const layerOf = (k) => ALIAS[k] || k;
 // Source link labels per layer (US-8, AC 36)
 const LINK_LABEL = {
   superfund: "EPA site page",
-  ust: "Agency data row",
-  wells: "Agency data row",
+  ust: "EPA's raw data row",
+  wells: "USGS raw data row",
   fuds: "USACE FUDS data",
   radon: "USGS radon report",
   flood: "FEMA flood map",
@@ -105,21 +105,32 @@ const flyer = $("#flyer"), windows = $("#windows"), proof = $("#proof");
 const VB = { w: 420, h: 310, ox: 50, oy: 10 };
 const house = $("#house");
 
-// Night falls with the number of kinds found: n0 stays dusk, n1..n4 are cumulative (see style.css).
-function setScene(state, n) {
-  house.classList.remove("loading-sky", "done", "n0", "n1", "n2", "n3", "n4");
+// Night falls with the number of kinds that are still live (an open case, a listed site, a flood zone, radon
+// geology): n1..n4 are cumulative (see style.css). Kinds whose cases are all closed light a faint window but
+// bring only dusk, so an address haunted by old, closed cases never gets the darkest scene (US-32).
+// The whole page takes on the night with the house: body.night when anything is live, body.dusk when only old ghosts.
+function setScene(state, live, lit) {
+  house.classList.remove("loading-sky", "done", "n0", "n1", "n2", "n3", "n4", "dusk");
   if (state === "loading") house.classList.add("loading-sky");
+  if (state === "idle") setPage("");
   if (state !== "done") return;
   house.classList.add("done");
-  if (n === 0) house.classList.add("n0");
-  for (let k = 1; k <= Math.min(n, 4); k++) house.classList.add("n" + k);
-  $("#rider-text").textContent = n === 0 ? "ALL QUIET" : n === 1 ? "1 KIND NEARBY" : n + " KINDS NEARBY";
-  house.style.setProperty("--rider-at", 1500 + n * 140 + "ms");
+  if (live === 0) house.classList.add(lit > 0 ? "dusk" : "n0");
+  for (let k = 1; k <= Math.min(live, 4); k++) house.classList.add("n" + k);
+  setPage(live > 0 ? "night" : lit > 0 ? "dusk" : "");
+  $("#rider-text").textContent = lit === 0 ? "ALL QUIET" : lit === 1 ? "1 KIND NEARBY" : lit + " KINDS NEARBY";
+  house.style.setProperty("--rider-at", 1500 + lit * 140 + "ms");
+}
+function setPage(mode) {
+  document.body.classList.toggle("night", mode === "night");
+  document.body.classList.toggle("dusk", mode === "dusk");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = mode === "night" ? "#10131b" : mode === "dusk" ? "#ece4d4" : "#fdfcf9";
 }
 
 function drawWindows(groups, flood, state) {
   windows.innerHTML = "";
-  let i = 0;
+  let i = 0, live = 0;
   for (const [k, L] of Object.entries(LAYERS)) {
     if (!L.win) continue;
     const [x, y, w, h] = L.win;
@@ -129,6 +140,8 @@ function drawWindows(groups, flood, state) {
     const lit = recs.length > 0;
     const quietCase = lit && isQuiet(k, recs);
     const b = document.createElement(lit || unknown ? "button" : "span");
+    if (lit && !quietCase) live++;
+    b.dataset.kind = k;
     b.className = "win" + (L.round ? " round" : "") + (lit ? " lit" : "") + (quietCase ? " faded" : "") + (unknown && !lit ? " unknown" : "") + (pending ? " pending" : "");
     b.style.cssText = `left:${((x + VB.ox) / VB.w) * 100}%;top:${((y + VB.oy) / VB.h) * 100}%;width:${(w / VB.w) * 100}%;height:${(h / VB.h) * 100}%;--i:${lit ? i++ : 0}`;
     if (lit) {
@@ -154,7 +167,7 @@ function drawWindows(groups, flood, state) {
     if (state === "loading") b.tabIndex = -1;
     windows.append(b);
   }
-  setScene(state, i);
+  setScene(state, live, i);
   return i;
 }
 
@@ -231,18 +244,27 @@ function isQuiet(k, recs) {
   return false;
 }
 
-// Group UST records by facility (same name, within 10 m) for duplicate-row collapse (US-22, AC 61).
+// Group UST records by facility: same name is one row, wherever EPA put its points (US-22, AC 61; US-32).
+// Records keep their order, so a facility's row sits where its first (open or nearest) case sits.
+const facility = (r) => String(r.name || "").trim().toLowerCase().replace(/[.,]+$/, "");
 function groupUst(recs) {
   const groups = [];
   for (const r of recs) {
-    const existing = groups.find(
-      (g) => g[0].name === r.name && Math.abs((g[0].distance_m || 0) - (r.distance_m || 0)) <= 10
-    );
+    const existing = JUNK_NAMES.has(facility(r)) ? null : groups.find((g) => facility(g[0]) === facility(r));
     if (existing) existing.push(r);
     else groups.push([r]);
   }
   return groups;
 }
+// Map points of one facility's cases: distances more than 10 m apart count as separate points.
+function pointCount(grp) {
+  const ds = [];
+  for (const r of grp) if (!ds.some((d) => Math.abs(d - (r.distance_m || 0)) <= 10)) ds.push(r.distance_m || 0);
+  return ds.length;
+}
+const sharedNote = (r) => r.shared_point > 0
+  ? "EPA put " + (r.shared_point === 1 ? "another facility" : r.shared_point + " other facilities") + " on the same map point, so its real place may be elsewhere"
+  : "";
 
 function residentItem(k, recs) {
   const L = LAYERS[k];
@@ -267,8 +289,9 @@ function residentItem(k, recs) {
   if (k === "superfund" && /deleted/i.test(r.status || "")) bits.push("Taken off the list");
   if (k !== "ust" && k !== "fuds" && year(r.reported)) bits.push((k === "superfund" ? "Listed " : "Since ") + year(r.reported));
   if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
-  if (r.place_doubt) bits.push("map point may be off");
-  if (k === "ust" && openCount === 0 && recs.length > 1) bits.push(recs.length + " cases, all closed");
+  if (r.place_doubt || r.shared_point > 0) bits.push("map point may be off");
+  const places = k === "ust" ? groupUst(recs).length : 1;
+  if (k === "ust" && openCount === 0 && recs.length > 1) bits.push(recs.length + " cases" + (places > 1 ? " at " + places + " facilities" : "") + ", all closed");
   else if (k !== "ust" && recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
   const li = document.createElement("li");
   li.className = "resident" + (isQuiet(k, recs) ? " faded" : "");
@@ -278,6 +301,39 @@ function residentItem(k, recs) {
 }
 
 let shown = null;
+
+// The guide: one ghost that says where to start, in plain words, and points at that window (US-32).
+// Order: the most serious live record first; old closed cases and a quiet house get their own lines.
+function guideFor(groups, flood) {
+  const g = (k) => groups[k] || [];
+  const sf = g("superfund").filter((r) => !/deleted/i.test(r.status || ""));
+  const inside = sf.find((r) => (r.distance_m ?? 1e9) <= 1);
+  if (inside) return { k: "superfund", text: "You are inside the mapped boundary of " + cleanName(inside.name) + ", a Superfund site. Start here: ask the seller what its cleanup covers on this street." };
+  const open = g("ust").filter((r) => r.open);
+  if (open.length) return { k: "ust", text: "Start with the open case: a leaking fuel tank at " + cleanName(open[0].name) + ", " + dist(open[0].distance_m) + (open.length > 1 ? " (" + open.length + " open cases nearby)" : "") + ". Ask the state tank program what it reached and whether the cleanup is still running." };
+  if (sf.length) return { k: "superfund", text: "Start with " + cleanName(sf[0].name) + ", a Superfund site " + dist(sf[0].distance_m) + ". EPA's page says how far its cleanup has come." };
+  if (g("flood").length) return { k: "flood", text: "FEMA maps this address in flood zone " + (g("flood")[0].zone || "") + ", its high-risk area. Get a flood insurance quote before you sign: lenders usually require it there." };
+  const fudsOpen = g("fuds").filter((r) => /properties with projects/i.test(r.status || ""));
+  if (fudsOpen.length) return { k: "fuds", text: "Old military land with a cleanup project open or planned: " + cleanName(fudsOpen[0].name) + ", " + dist(fudsOpen[0].distance_m) + ". The Army Corps record says what they are looking for." };
+  if (g("wells").length) return { k: "wells", text: "An orphaned oil or gas well " + dist(g("wells")[0].distance_m) + ", with no owner left to plug it. Look it up on your state regulator's map." };
+  if (g("radon").length) return { k: "radon", text: "The ground here is rated high radon. Only a test says what this home has: a radon kit before you buy." };
+  const pending = flood && flood.status === "pending";
+  const faded = Object.keys(groups).filter((k) => !LAYERS[k].neighbour);
+  if (faded.length) return { k: faded[0], text: "Only old ghosts here: every case nearby is closed or needs no cleanup. Worth one question to the seller, not a sleepless night." + (pending ? " Still asking FEMA about flooding." : "") };
+  if (pending) return { k: null, text: "Nothing so far. Still asking FEMA's map about flooding, so don't leave yet." };
+  return { k: null, text: "Nobody home. No hazard record within our distances. Suspiciously quiet, but we'll take it." };
+}
+function showGuide(groups, flood) {
+  const el = $("#guide"), gd = guideFor(groups, flood);
+  el.hidden = false;
+  el.querySelector(".guide-text").textContent = gd.text;
+  el.classList.toggle("go", Boolean(gd.k));
+  el.onclick = gd.k ? () => openSheet(gd.k, groups[gd.k] || []) : null;
+  el.disabled = !gd.k;
+  document.querySelectorAll("#windows .win.beckon").forEach((w) => w.classList.remove("beckon"));
+  const w = gd.k && document.querySelector('#windows .win[data-kind="' + gd.k + '"]');
+  if (w) w.classList.add("beckon");
+}
 
 // Human-readable "checked, none" labels for each kind (US-21, AC 59-60)
 const CHECKED_CLEAR = {
@@ -313,6 +369,7 @@ function render(data, where, keepMotion) {
   if (!keepMotion) playReveal(litN);
   $("#fence").style.display = groups.cemetery ? "" : "none";
   $("#ghost-key").hidden = !document.querySelector("#windows .win.faded");
+  showGuide(groups, data.flood);
   flyer.after(proof);
   const list = $("#residents");
   list.innerHTML = "";
@@ -417,11 +474,12 @@ function openSheet(k, recs, floodUnknown) {
       const bits = [];
       if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
       if (k === "ust") bits.push(tankStatus(r));
-      if (grp.length > 1) bits.push(grp.length + " cases");
+      if (grp.length > 1) bits.push(grp.length + " cases" + (pointCount(grp) > 1 ? " at " + pointCount(grp) + " map points, nearest shown" : ""));
       if (k === "fuds" && r.status) bits.push(fudsStatus(r));
       else if (k !== "ust" && r.status) bits.push(r.status);
       if (cleanSubstance(r.substance)) bits.push(cleanSubstance(r.substance));
       if (r.place_doubt) bits.push("EPA lists it in " + r.place_doubt + ", but its point sits among records from other towns, so it may be off");
+      if (sharedNote(r)) bits.push(sharedNote(r));
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : k === "superfund" ? "listed " : "since ") + year(r.reported));
       const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : "date unknown";
       const linkLabel = LINK_LABEL[k] || "Official record";
@@ -453,12 +511,12 @@ function setBusy(on) {
 function showError(msg) { err.textContent = msg; err.hidden = !msg; }
 
 const MESSAGES = {
-  address_not_found: "We couldn't find that address. Try street, city and state, like 100 Main St, Columbus, OH.",
-  address_incomplete: "Type a street address with a number and a city, like 100 Main St, Columbus, OH.",
+  address_not_found: "No house answers at that address. Try street, city and state, like 100 Main St, Columbus, OH.",
+  address_incomplete: "Ghosts need a door to knock on: type a house number, street and city, like 100 Main St, Columbus, OH.",
   geocoder_unavailable: "The US Census address service isn't answering right now. Try again in a minute, or open one of the sample places below.",
   coordinates_outside_supported_range: "That location is outside the United States. We only hold US public records.",
   network: "We couldn't reach the server. Check your connection and try again.",
-  outside_us: "This covers US addresses only. We hold US public records.",
+  outside_us: "Our ghosts only haunt the United States: we hold US public records, so try a US street address.",
 };
 let inflightPushed = false;  // a search still running added a history entry
 
@@ -481,6 +539,7 @@ async function lookup(params, where, push) {
   if (push) history[replaceEntry ? "replaceState" : "pushState"](params, "", "?" + new URLSearchParams(params));
   inflightPushed = Boolean(push);
   $("#ghost-key").hidden = true;
+  $("#guide").hidden = true;
   flyer.after(proof);
   if ((push || innerWidth < 720) && flyer.getBoundingClientRect().top > innerHeight * 0.55)
     flyer.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -508,7 +567,7 @@ async function lookup(params, where, push) {
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const q = input.value.trim();
-  if (!q) { showError("Type a US street address first."); input.focus(); return; }
+  if (!q) { showError("The house is waiting. Type a US street address first."); input.focus(); return; }
   if (q.length > 200) { showError("That's too long for an address."); return; }
   // Clear any highlighted sample chip (US-25, AC 65)
   document.querySelectorAll("#sample-list button.active").forEach((b) => b.classList.remove("active"));
@@ -534,6 +593,7 @@ function showIdle() {
   drawWindows({}, null, "idle");
   $("#fence").style.display = "none";
   $("#ghost-key").hidden = true;
+  $("#guide").hidden = true;
   document.querySelectorAll("#sample-list button.active").forEach((b) => b.classList.remove("active"));
   $("#rider-text").textContent = "";
   $("#key").before(proof);

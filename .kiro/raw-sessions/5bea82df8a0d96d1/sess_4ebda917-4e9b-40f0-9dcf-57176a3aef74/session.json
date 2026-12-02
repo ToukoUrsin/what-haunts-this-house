@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "dataModelVersion": 1,
+  "id": "sess_4ebda917-4e9b-40f0-9dcf-57176a3aef74",
+  "title": "Implement Tasks T39-T49 Per Specs",
+  "agentMode": "vibe",
+  "workspacePaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "rootPaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "createdAt": "2026-12-01T21:31:13.569Z",
+  "lastModifiedAt": "2026-12-01T21:38:50.051Z",
+  "modelId": "auto",
+  "workflowLaunch": "when-asked",
+  "contextSnapshotModelDisplay": {
+    "modelId": "auto",
+    "display": "Auto (model selected dynamically on the server)"
+  },
+  "semanticReviewEnabled": true,
+  "disableAutoCompaction": false,
+  "ftaEnabled": false,
+  "workflowsEnabled": false,
+  "codeReviewEnabled": false,
+  "universalBackgroundTool": false,
+  "specPlanEnabled": false,
+  "specWorkflow": "quick",
+  "specSkipClarificationEnabled": true,
+  "memoryConfig": {
+    "mode": "disabled",
+    "reflection": false
+  },
+  "memoryConfigSource": "explicit",
+  "memoryToolProfile": "legacy",
+  "status": "idle",
+  "_meta": {
+    "kiro": {
+      "settings": {
+        "memory": {
+          "mode": "disabled",
+          "reflection": false
+        },
+        "workflows": {
+          "enabled": false
+        },
+        "goal": {
+          "enabled": false
+        },
+        "universalBackgroundTool": {
+          "enabled": false
+        },
+        "codeReview": {
+          "enabled": false
+        }
+      },
+      "nonInteractive": true
+    }
+  }
+}

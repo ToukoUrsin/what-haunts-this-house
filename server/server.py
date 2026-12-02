@@ -151,6 +151,7 @@ def record_to_dict(rec: Record) -> dict:
         "status": rec.status,
         "open": rec.open,
         "place_doubt": rec.place_doubt,
+        "shared_point": rec.shared_point,
         "substance": rec.substance,
         "source_url": rec.source_url,
         "dataset_date": rec.dataset_date,

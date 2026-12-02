@@ -124,7 +124,7 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 
 34. **[Ubiquitous]** The `/api/haunts` response shall not include a `"cemetery"` key in the `nearest` object or anywhere else in the response body.
 35. **[Ubiquitous]** Every leaking-tank record in the API response shall include an `"open"` boolean field (`true` only when the status value is exactly `"Open"`).
-36. **[Ubiquitous]** Every source link in a detail panel shall be labelled by what it opens: Superfund links (cumulis.epa.gov) are labelled "EPA site page"; leaking-tank and well links (ArcGIS query pages) are labelled "Agency data row"; FUDS links are labelled "USACE FUDS data"; radon links point to `https://pubs.usgs.gov/publication/ofr93292` and are labelled "USGS radon report"; flood links keep FEMA's URL and are labelled "FEMA flood map".
+36. **[Ubiquitous]** Every source link in a detail panel shall be labelled by what it opens: Superfund links (cumulis.epa.gov) are labelled "EPA site page"; leaking-tank and well links (ArcGIS query pages) are labelled "Agency data row" (since US-32: "EPA's raw data row" and "USGS raw data row"); FUDS links are labelled "USACE FUDS data"; radon links point to `https://pubs.usgs.gov/publication/ofr93292` and are labelled "USGS radon report"; flood links keep FEMA's URL and are labelled "FEMA flood map".
 
 ---
 
@@ -440,3 +440,21 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 82. **[Ubiquitous]** Distances from half a mile to 2 miles shall show two decimals (1.02 mi, never "1.0 mi" for a record past the 1-mile rule), the empty state shall use the same flood wording as the result rows, and one- or two-letter substance codes shall be left out.
 83. **[Event-driven]** When the page goes back to the empty house, no sample stays highlighted and the yard sign holds no count.
 84. **[Ubiquitous]** The focus outline shall not use the error colour, and four or more kinds shall turn the moon visibly red.
+
+---
+
+## US-32 Night falls for what is still live, and a ghost that guides (judge round 6, costume)
+
+*Written by Claude from two AI judges' round-6 reviews, after the Kiro free tier's monthly limit ran out; built by Claude.*
+
+**As a** home buyer or renter looking at a result,  
+**I want to** feel the difference between an address with an open case and one with only old, closed records, and be told where to start,  
+**so that** the scariest scene goes to the address that deserves it and I know which record to ask about first.
+
+### Acceptance criteria
+
+85. **[Ubiquitous]** Night shall fall by the number of live kinds (a kind with an open tank case, a listed Superfund site, an old military record with a cleanup project, an orphaned well, a flood zone or high radon geology). Kinds whose records are all closed or need no cleanup shall light a faint window and bring only dusk. Superseding AC 69 to 72 and the moon part of AC 84, a red moon needs four live kinds.
+86. **[Event-driven]** When a result has at least one live kind, the whole page shall take on the night (dark background, light ink); with only faint ghosts it shall turn to dusk; the empty house and a quiet result keep the daylight page. The house drawing keeps its own colours.
+87. **[Event-driven]** When a result is drawn, a guide ghost shall say in one sentence where to start (inside a Superfund boundary, then the nearest open tank case, a listed Superfund site, a flood zone, a military cleanup project, an orphaned well, radon geology; otherwise old closed cases, a pending flood answer, or a quiet house), its window shall beckon, and tapping the guide shall open that window's records.
+88. **[Ubiquitous]** Leaking-tank records with the same facility name shall be one row in the sheet, saying how many map points they sit on; a record whose exact map point the agency also gave to differently named facilities shall say its real place may be elsewhere (`shared_point` in the API).
+89. **[Ubiquitous]** Error messages shall stay specific and a little playful ("No house answers at that address.", "Our ghosts only haunt the United States"), and links to raw agency tables shall say they are raw data rows.

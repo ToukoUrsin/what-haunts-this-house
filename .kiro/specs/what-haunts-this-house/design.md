@@ -390,7 +390,7 @@ Each source link in the detail panel is labelled by what it opens:
 | Layer | Link target | Label |
 |---|---|---|
 | Superfund (cumulis.epa.gov) | EPA site page | "EPA site page" |
-| Leaking tank / well (ArcGIS) | ArcGIS feature row | "Agency data row" |
+| Leaking tank / well (ArcGIS) | ArcGIS feature row | "EPA's raw data row" / "USGS raw data row" (US-32) |
 | FUDS | USACE FUDS record | "USACE FUDS data" |
 | Radon | https://pubs.usgs.gov/publication/ofr93292 | "USGS radon report" |
 | Flood | FEMA MSC | "FEMA flood map" |

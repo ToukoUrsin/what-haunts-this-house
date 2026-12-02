@@ -29,7 +29,7 @@ One person, not an expert, with 30 seconds. They type an address (or tap a sampl
 Brownfields and cemeteries were planned and dropped: no complete national source could be fetched in time.
 
 ## The costume
-The house waits at dusk. Night falls by how many kinds turn up (moon, stars, cracks, a bare tree, a boarded door, a red moon at four or more), windows light one by one, ghosts rise, and the yard sign's rider drops with the count. Sound only after the visitor turns it on. Reduced motion shows the final state. See DESIGN.md and US-28.
+The house waits at dusk. Night falls by how many live kinds turn up (open cases, listed sites, flood zone, radon; closed-only kinds bring dusk and a faint ghost), and the whole page goes dark with it (moon, stars, cracks, a bare tree, a boarded door, a red moon at four or more). A guide ghost says in one sentence where to start, and its window beckons (US-32), windows light one by one, ghosts rise, and the yard sign's rider drops with the count. Sound only after the visitor turns it on. Reduced motion shows the final state. See DESIGN.md and US-28.
 
 ## Proof number
 Run the lookup on a random sample of US residential addresses (US DOT National Address Database) and report the share with ≥ 1 hazard record within the stated distances.

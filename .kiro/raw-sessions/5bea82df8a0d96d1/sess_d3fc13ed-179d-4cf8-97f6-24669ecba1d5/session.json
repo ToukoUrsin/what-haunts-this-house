@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "dataModelVersion": 1,
+  "id": "sess_d3fc13ed-179d-4cf8-97f6-24669ecba1d5",
+  "title": "Look Up Libby Montana City Hall With Haunts MCP",
+  "agentMode": "vibe",
+  "workspacePaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "rootPaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "createdAt": "2026-12-01T22:07:47.657Z",
+  "lastModifiedAt": "2026-12-01T22:08:00.554Z",
+  "modelId": "auto",
+  "workflowLaunch": "when-asked",
+  "contextSnapshotModelDisplay": {
+    "modelId": "auto",
+    "display": "Auto (model selected dynamically on the server)"
+  },
+  "semanticReviewEnabled": true,
+  "disableAutoCompaction": false,
+  "ftaEnabled": false,
+  "workflowsEnabled": false,
+  "codeReviewEnabled": false,
+  "universalBackgroundTool": false,
+  "specPlanEnabled": false,
+  "specWorkflow": "quick",
+  "specSkipClarificationEnabled": true,
+  "memoryConfig": {
+    "mode": "disabled",
+    "reflection": false
+  },
+  "memoryConfigSource": "explicit",
+  "memoryToolProfile": "legacy",
+  "status": "idle",
+  "_meta": {
+    "kiro": {
+      "settings": {
+        "memory": {
+          "mode": "disabled",
+          "reflection": false
+        },
+        "workflows": {
+          "enabled": false
+        },
+        "goal": {
+          "enabled": false
+        },
+        "universalBackgroundTool": {
+          "enabled": false
+        },
+        "codeReview": {
+          "enabled": false
+        }
+      },
+      "nonInteractive": true
+    }
+  }
+}

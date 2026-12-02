@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "dataModelVersion": 1,
+  "id": "sess_426a8b23-5d70-4122-8382-94a9438c04b0",
+  "title": "Fix Spec-Product Gaps In Haunted House App",
+  "agentMode": "vibe",
+  "workspacePaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "rootPaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "createdAt": "2026-12-01T21:28:37.025Z",
+  "lastModifiedAt": "2026-12-01T21:31:03.383Z",
+  "modelId": "auto",
+  "workflowLaunch": "when-asked",
+  "contextSnapshotModelDisplay": {
+    "modelId": "auto",
+    "display": "Auto (model selected dynamically on the server)"
+  },
+  "semanticReviewEnabled": true,
+  "disableAutoCompaction": false,
+  "ftaEnabled": false,
+  "workflowsEnabled": false,
+  "codeReviewEnabled": false,
+  "universalBackgroundTool": false,
+  "specPlanEnabled": false,
+  "specWorkflow": "quick",
+  "specSkipClarificationEnabled": true,
+  "memoryConfig": {
+    "mode": "disabled",
+    "reflection": false
+  },
+  "memoryConfigSource": "explicit",
+  "memoryToolProfile": "legacy",
+  "status": "idle",
+  "_meta": {
+    "kiro": {
+      "settings": {
+        "memory": {
+          "mode": "disabled",
+          "reflection": false
+        },
+        "workflows": {
+          "enabled": false
+        },
+        "goal": {
+          "enabled": false
+        },
+        "universalBackgroundTool": {
+          "enabled": false
+        },
+        "codeReview": {
+          "enabled": false
+        }
+      },
+      "nonInteractive": true
+    }
+  }
+}

@@ -114,6 +114,24 @@ def who():
     return "".join(f"<li>{md_inline(i)}</li>" for i in items)
 
 
+def verify():
+    """The README's "Check the Kiro claims yourself" block: where Kiro's raw session files are and how to read them."""
+    t = (ROOT / "README.md").read_text()
+    head = "### Check the Kiro claims yourself"
+    if head not in t:
+        return ""
+    sec = t.split(head, 1)[1].split("\n#", 1)[0].split("\nMIT licensed", 1)[0]
+    paras = [p.strip() for p in sec.strip().split("\n\n") if p.strip()]
+    out = []
+    for p in paras:
+        lines = p.splitlines()
+        if lines[0].startswith("- "):
+            out.append("<ul>" + "".join(f"<li>{md_inline(l[2:].strip())}</li>" for l in lines if l.startswith("- ")) + "</ul>")
+        else:
+            out.append(f"<p>{md_inline(' '.join(lines))}</p>")
+    return "<h2>Check the Kiro claims yourself</h2>" + "".join(out)
+
+
 def main():
     n_us, n_ac, done, todo, removed, spec_rows, story = spec()
     servers, mcp_tools = mcp()
@@ -156,6 +174,7 @@ def main():
   <p>{n_tests} tests, {n_pbt} of them Hypothesis property tests of the distance and polygon rules.</p>
   <h2>Who did what</h2>
   <ul>{who()}</ul>
+  {verify()}
 </main>
 <footer class="foot"><a href="/">Check an address</a><span>Built by Touko Ursin with Kiro and Claude.</span></footer>
 </body>

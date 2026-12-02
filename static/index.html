@@ -60,7 +60,7 @@
             <mask id="crescent"><circle cx="88" cy="60" r="17" fill="#fff"/><circle cx="96" cy="53" r="15" fill="#000"/></mask>
             <filter id="mist" filterUnits="userSpaceOnUse" x="-80" y="30" width="560" height="300"><feGaussianBlur stdDeviation="3.5"/></filter>
           </defs>
-          <!-- Night falls as kinds of record turn up: dusk when nothing is near, deep night at three or more (class n1..n4 on the figure). -->
+          <!-- Night falls as live kinds of record turn up (open cases, listed sites, flood zone, radon): dusk for old closed cases only, deep night at three or more (class n1..n4 on the figure). -->
           <rect x="0" y="0" width="420" height="310" fill="url(#dusk)"/>
           <rect class="sky-night" x="0" y="0" width="420" height="310" fill="url(#night)"/>
           <g class="stars s1" fill="#f1ecdf"><circle cx="150" cy="22" r="1.3"/><circle cx="300" cy="40" r="1.1"/><circle cx="360" cy="18" r="1.4"/><circle cx="40" cy="120" r="1"/><circle cx="236" cy="16" r="1"/></g>
@@ -103,6 +103,7 @@
       </figure>
 
       <div class="roster">
+        <button type="button" class="guide" id="guide" hidden><svg viewBox="0 0 40 48" aria-hidden="true"><use href="#ghost"/></svg><span class="guide-text"></span></button>
         <h2 class="roster-title" id="roster-title">Meet the residents</h2>
         <ul class="residents" id="residents"></ul>
         <div class="quiet" id="quiet" hidden>

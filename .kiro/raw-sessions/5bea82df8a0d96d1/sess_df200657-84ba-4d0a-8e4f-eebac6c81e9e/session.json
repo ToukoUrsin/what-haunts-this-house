@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "dataModelVersion": 1,
+  "id": "sess_df200657-84ba-4d0a-8e4f-eebac6c81e9e",
+  "title": "Fix AI Judge Hooks and Case Sorting",
+  "agentMode": "vibe",
+  "workspacePaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "rootPaths": [
+    "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+  ],
+  "createdAt": "2026-12-01T23:14:43.946Z",
+  "lastModifiedAt": "2026-12-01T23:25:56.058Z",
+  "modelId": "auto",
+  "workflowLaunch": "when-asked",
+  "contextSnapshotModelDisplay": {
+    "modelId": "auto",
+    "display": "Auto (model selected dynamically on the server)"
+  },
+  "semanticReviewEnabled": true,
+  "disableAutoCompaction": false,
+  "ftaEnabled": false,
+  "workflowsEnabled": false,
+  "codeReviewEnabled": false,
+  "universalBackgroundTool": false,
+  "specPlanEnabled": false,
+  "specWorkflow": "quick",
+  "specSkipClarificationEnabled": true,
+  "memoryConfig": {
+    "mode": "disabled",
+    "reflection": false
+  },
+  "memoryConfigSource": "explicit",
+  "memoryToolProfile": "legacy",
+  "status": "failed",
+  "_meta": {
+    "kiro": {
+      "settings": {
+        "memory": {
+          "mode": "disabled",
+          "reflection": false
+        },
+        "workflows": {
+          "enabled": false
+        },
+        "goal": {
+          "enabled": false
+        },
+        "universalBackgroundTool": {
+          "enabled": false
+        },
+        "codeReview": {
+          "enabled": false
+        }
+      },
+      "nonInteractive": true
+    }
+  }
+}

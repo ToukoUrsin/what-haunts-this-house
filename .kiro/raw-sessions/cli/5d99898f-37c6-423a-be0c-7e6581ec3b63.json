@@ -1,0 +1,37 @@
+{
+  "session_id": "5d99898f-37c6-423a-be0c-7e6581ec3b63",
+  "cwd": "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween",
+  "created_at": "2026-12-01T19:15:52.838531353Z",
+  "updated_at": "2026-12-01T19:15:52.838531353Z",
+  "title": null,
+  "session_created_reason": "subagent",
+  "session_state": {
+    "version": "v1",
+    "conversation_metadata": {
+      "user_turn_metadatas": [],
+      "last_context_usage": null,
+      "user_turn_start_request": null,
+      "last_request": null
+    },
+    "rts_model_state": {
+      "conversation_id": "5d99898f-37c6-423a-be0c-7e6581ec3b63",
+      "model_info": null,
+      "context_usage_percentage": null
+    },
+    "permissions": {
+      "filesystem": {
+        "allowed_read_paths": [
+          "/home/ubuntu/work/personal/hackathons/entries/devpost-kiroween"
+        ],
+        "allowed_write_paths": [],
+        "denied_read_paths": [],
+        "denied_write_paths": []
+      },
+      "trusted_tools": [],
+      "denied_tools": [],
+      "allowed_commands": []
+    },
+    "agent_name": null,
+    "goal": null
+  }
+}
