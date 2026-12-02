@@ -67,6 +67,24 @@ _ORDINAL = {"first": "1st", "second": "2nd", "third": "3rd", "fourth": "4th", "f
             "eighth": "8th", "ninth": "9th", "tenth": "10th", "eleventh": "11th", "twelfth": "12th"}
 
 
+_TYPE = {"st": "st", "street": "st", "ave": "ave", "avenue": "ave", "av": "ave", "rd": "rd", "road": "rd", "dr": "dr", "drive": "dr",
+         "ln": "ln", "lane": "ln", "blvd": "blvd", "boulevard": "blvd", "ct": "ct", "court": "ct", "pl": "pl", "place": "pl",
+         "ter": "ter", "terrace": "ter", "terr": "ter", "way": "way", "cir": "cir", "circle": "cir", "pkwy": "pkwy", "parkway": "pkwy",
+         "hwy": "hwy", "highway": "hwy", "sq": "sq", "square": "sq", "trl": "trl", "trail": "trl", "pike": "pike", "tpke": "tpke",
+         "turnpike": "tpke", "aly": "aly", "alley": "aly", "loop": "loop", "row": "row", "run": "run", "walk": "walk", "xing": "xing",
+         "crossing": "xing"}
+_DIRECTION = set("n s e w ne nw se sw north south east west".split())
+
+
+def _street_type(street: str):
+    """The street type of the part before the first comma ("221 Hudson St" -> "st"), or None.
+    Only the last word that is not a direction counts, so "St Charles Ave" -> "ave"."""
+    words = re.findall(r"[a-z]+", street.lower())
+    while words and words[-1] in _DIRECTION:
+        words = words[:-1]
+    return _TYPE.get(words[-1]) if words else None
+
+
 def _street_words(street: str) -> set:
     """The words that name a street, without the house number, type or direction:
     "742 Evergreen Terrace" -> {"evergreen"}; "221 Hudson St" -> {"hudson"}."""
@@ -87,6 +105,9 @@ def same_street(typed: str, matched: str) -> bool:
         return True
     if not m:
         return False
+    tt, mt = _street_type(typed.split(",")[0]), _street_type(matched.split(",")[0])
+    if tt and mt and tt != mt:
+        return False  # "221B Baker St" is not "221B BAKER LN"
     import difflib
     for a in t:
         for b in m:

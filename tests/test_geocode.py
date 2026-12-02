@@ -36,7 +36,7 @@ class GeocodeFallback(unittest.TestCase):
             return g.geocode(addr)
 
     def test_census_hit_wins(self):
-        r = self.run_with(CENSUS_HIT, OSM_HOUSE)
+        r = self.run_with(CENSUS_HIT, OSM_HOUSE, addr="1 Hudson Pl, Hoboken, NJ")
         self.assertEqual(r.matched_address, "1 HUDSON PL, HOBOKEN, NJ, 07030")
         self.assertEqual(r.source, "census")
 

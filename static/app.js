@@ -22,7 +22,7 @@ const LAYERS = {
   superfund: { win: [137, 68, 46, 46], round: true, kind: "Superfund site", agency: "US EPA",
     rule: "inside a site boundary or within 1 mile (1.6 km) of the site",
     what: "A place on EPA's National Priorities List: sites EPA has ranked among the country's highest-priority for cleanup, funded through the federal Superfund program.",
-    step: "Read EPA's page for the site: it says what was found, how far cleanup has come and whether nearby wells were affected." },
+    step: "Ask the seller or landlord whether the site's cleanup reaches this street, and read EPA's page for the site: it says what was found, how far cleanup has come and whether nearby wells were affected." },
   ust: { win: [66, 138, 40, 44], kind: "Leaking fuel tank", agency: "US EPA (state tank programs)",
     rule: "within 1,500 ft (457 m), the distance EPA's own tank map uses",
     what: "EPA's records show an underground fuel tank release was reported near this address, usually at a gas station. Most cases are cleaned up and closed; some are still open.",
@@ -309,7 +309,7 @@ function render(data, where, keepMotion) {
   const litN = drawWindows(groups, data.flood, "done");
   if (!keepMotion) playReveal(litN);
   $("#fence").style.display = groups.cemetery ? "" : "none";
-  $("#ghost-key").hidden = !(groups.ust || groups.superfund);
+  $("#ghost-key").hidden = !document.querySelector("#windows .win.faded");
   flyer.after(proof);
   const list = $("#residents");
   list.innerHTML = "";
@@ -317,7 +317,7 @@ function render(data, where, keepMotion) {
     if (LAYERS[k].neighbour) continue;
     if (groups[k]) {
       list.append(residentItem(k, groups[k]));
-    } else if (n > 0) {  // with nothing found, the "Suspiciously quiet" block lists the nearest of each kind instead
+    } else if (n > 0) {  // with nothing found, the "Quiet here" block lists the nearest of each kind instead
       // Checked-and-clear line for kinds with no record within trigger distance (US-21, AC 59-60)
       let clearText = null;
       if (k === "flood") {
@@ -453,9 +453,13 @@ const MESSAGES = {
   geocoder_unavailable: "The US Census address service isn't answering right now. Try again in a minute, or open one of the sample places below.",
   coordinates_outside_supported_range: "That location is outside the United States. We only hold US public records.",
   network: "We couldn't reach the server. Check your connection and try again.",
+  outside_us: "This only covers US addresses. We hold US public records only.",
 };
+let inflightPushed = false;  // a search still running added a history entry
 
 async function lookup(params, where, push) {
+  // A new search that cancels one still running replaces its history entry, so Back skips the abandoned address.
+  const replaceEntry = Boolean(inflight) && inflightPushed;
   if (inflight) inflight.abort();
   if (lastCtl) lastCtl.abort();
   const ctl = (inflight = lastCtl = new AbortController());
@@ -469,7 +473,8 @@ async function lookup(params, where, push) {
   $("#count").textContent = "Checking public records…";
   drawWindows({}, null, "loading");
   $("#residents").innerHTML = ""; $("#neighbours").innerHTML = ""; $("#quiet").hidden = true; $("#fence").style.display = "none";
-  if (push) history.pushState(params, "", "?" + new URLSearchParams(params));
+  if (push) history[replaceEntry ? "replaceState" : "pushState"](params, "", "?" + new URLSearchParams(params));
+  inflightPushed = Boolean(push);
   $("#ghost-key").hidden = true;
   flyer.after(proof);
   if ((push || innerWidth < 720) && flyer.getBoundingClientRect().top > innerHeight * 0.55)
@@ -480,8 +485,9 @@ async function lookup(params, where, push) {
     if (!res.ok || data.error) throw Object.assign(new Error(data.error || "internal_error"), { slug: String(data.error || "").replace(/\s+/g, "_") });
     const used = data.query && (data.query.address_used || data.query.matched_address);
     render(data, params.label || used || where);
-    // On a phone, bring the house into view once it is drawn (a shared link or reload starts at the top).
-    if (innerWidth < 720 && flyer.getBoundingClientRect().top > innerHeight * 0.4) flyer.scrollIntoView({ block: "start" });
+    // Bring the house into view once it is drawn when any of it is below the fold (a shared link or reload starts at the top).
+    const hb = $("#house").getBoundingClientRect();
+    if (hb.bottom > innerHeight || hb.top < 0) flyer.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     if (data.flood && data.flood.status === "pending" && data.query) askFlood(data.query.lat, data.query.lon, ctl);
   } catch (e) {
     if (e.name === "AbortError") return;
@@ -490,7 +496,7 @@ async function lookup(params, where, push) {
     showError(MESSAGES[e.slug] || (e instanceof TypeError ? MESSAGES.network : "Something went wrong on our end. Try again, or open one of the sample places below."));
     input.focus();
   } finally {
-    if (inflight === ctl) { inflight = null; setBusy(false); }
+    if (inflight === ctl) { inflight = null; inflightPushed = false; setBusy(false); }
   }
 }
 

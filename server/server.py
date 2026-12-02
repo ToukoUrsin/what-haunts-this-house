@@ -101,6 +101,18 @@ def state_given(address: str) -> bool:
 _HOUSE_NUMBER_RE = _re.compile(r'^\s*\d')
 
 
+_STREET_TYPES = {"st", "street", "ave", "avenue", "av", "rd", "road", "dr", "drive", "ln", "lane", "blvd", "boulevard", "ct", "court",
+                 "pl", "place", "ter", "terrace", "way", "cir", "circle", "pkwy", "parkway", "hwy", "highway", "sq", "trl", "trail", "pike"}
+_NON_US = _re.compile(r"(?:^|[\s,])(uk|u\.k\.|united kingdom|great britain|england|scotland|wales|ireland|canada|mexico|australia|new zealand|"
+                      r"germany|deutschland|france|spain|italy|netherlands|belgium|sweden|norway|denmark|finland|suomi|poland|japan|"
+                      r"china|india|brazil|south africa)\s*\.?$", _re.I)
+
+
+def outside_us(address: str) -> bool:
+    """True when the address ends with a country other than the US ("221B Baker St, London, UK")."""
+    return bool(_NON_US.search(address.strip()))
+
+
 def validate_address(address: str) -> bool:
     """
     Return True when address passes pre-geocoder checks.
@@ -117,8 +129,10 @@ def validate_address(address: str) -> bool:
     # Require at least one letter — rejects bare ZIPs, bare numbers, digit-only strings (US-24, AC 64)
     if not _re.search(r'[A-Za-z]', address):
         return False
-    # City check: needs either a comma (separating street from city) or a 5-digit ZIP
-    has_city = ',' in address
+    # City check: needs a comma (separating street from city), a 5-digit ZIP, or a word after
+    # the street type ("2900 Main St Dallas")
+    words = _re.findall(r"[A-Za-z]+", address.lower())
+    has_city = ',' in address or any(w in _STREET_TYPES for w in words[1:-1])
     has_zip = bool(_ZIP_RE.search(address))
     if not has_city and not has_zip:
         return False
@@ -222,6 +236,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
         else:
             # Validate address before geocoding
+            if outside_us(address_param):
+                self._json(400, {"error": "outside_us"})
+                return
             if not validate_address(address_param):
                 self._json(400, {"error": "address_incomplete"})
                 return

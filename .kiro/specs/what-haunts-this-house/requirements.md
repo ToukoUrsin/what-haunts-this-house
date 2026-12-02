@@ -406,3 +406,20 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 74. **[Event-driven]** When the typed address names neither a state nor a ZIP code, the result shall say that no state was given, so this is the first match, and to add the state if it is the wrong town.
 75. **[Ubiquitous]** A leaking-tank record whose agency town matches no other record within 3 km (with at least 5 such records around it) shall be kept but marked: it sorts after the other cases of the same status, its row says "map point may be off", and its sheet entry names the agency's town. numbers.json shall report the open-case share both with and without these records.
 76. **[Ubiquitous]** Distances under half a mile shall be shown in feet (so a tank at 1,480 ft never reads "0.3 mi" against a 1,500 ft rule), EPA substance values shall show each real value once and drop "Unknown", and the methods page shall say how many old-military records near sample addresses have a cleanup project open or planned.
+
+---
+
+## US-30 Clearer answers for strangers (judge round 5)
+
+*Written by Claude from two AI judges' round-5 reviews, after the Kiro free tier's monthly limit ran out; built by Claude.*
+
+**As a** stranger trying the site with my own address,  
+**I want to** get a straight answer about where it looked and what to do next,  
+**so that** I am never shown a quiet house for the wrong place, or left hunting for the result.
+
+### Acceptance criteria
+
+77. **[Unwanted behaviour]** If the typed street type differs from the matched one (Baker St against BAKER LN), or the address ends with a country other than the US, then the system shall not use the match; a non-US address shall get 400 `outside_us` and the page shall say it covers US addresses only.
+78. **[Ubiquitous]** An address with a house number, a street type and a word after it ("2900 Main St Dallas") shall count as having a city, with or without a comma.
+79. **[Event-driven]** When a result is drawn and any part of the house is outside the viewport, the page shall scroll the result into view; the faint-ghost legend shall show only when a faint ghost is on the house.
+80. **[Ubiquitous]** The empty result shall say "Quiet here." (no alarm wording), the Superfund sheet's next step shall name the question to ask the seller or landlord, and a search that cancels one still running shall replace its history entry, so Back skips the abandoned address.
