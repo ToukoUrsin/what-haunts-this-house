@@ -65,8 +65,18 @@ function dist(m) {
   if (m == null) return "";
   if (m <= 1) return "the address is inside the mapped area";
   const ft = m * 3.28084;
-  if (ft < 1000) return Math.max(10, Math.round(ft / 10) * 10).toLocaleString("en-US") + " ft (" + Math.round(m) + " m) away";
+  // Feet up to half a mile, so a tank at 1,480 ft never reads "0.3 mi" against a 1,500 ft rule.
+  if (ft < 2640) return Math.max(10, Math.round(ft / 10) * 10).toLocaleString("en-US") + " ft (" + Math.round(m) + " m) away";
   return (m / 1609.344).toFixed(1) + " mi (" + (m / 1000).toFixed(1) + " km) away";
+}
+// EPA's substance field can read "Unknown,Unknown": keep each real value once, drop the unknowns.
+function cleanSubstance(s) {
+  const seen = new Set();
+  for (const part of String(s || "").split(/[,;]/)) {
+    const p = part.trim();
+    if (p && !/^(unknown|unkown|other|none|n\/a)$/i.test(p)) seen.add(p);
+  }
+  return [...seen].join(", ");
 }
 function year(s) { const m = String(s ?? "").match(/(1[89]|20)\d\d/); return m ? m[0] : ""; }
 
@@ -80,7 +90,8 @@ function group(data) {
     (out[k] ||= []).push(...recs.map((r) => ({ ...(r.record || {}), ...r, record: undefined })));
   }
   // Nearest first, except open tank cases, which always come before closed ones (US-19, AC 55).
-  for (const k in out) out[k].sort((a, b) => (k === "ust" ? (b.open ? 1 : 0) - (a.open ? 1 : 0) : 0) || (a.distance_m ?? 0) - (b.distance_m ?? 0));
+  // A tank case whose map point is in doubt (EPA's town is not the town around the point) goes after the others of its kind.
+  for (const k in out) out[k].sort((a, b) => (k === "ust" ? (b.open ? 1 : 0) - (a.open ? 1 : 0) || (a.place_doubt ? 1 : 0) - (b.place_doubt ? 1 : 0) : 0) || (a.distance_m ?? 0) - (b.distance_m ?? 0));
   return out;
 }
 
@@ -253,6 +264,7 @@ function residentItem(k, recs) {
   if (k === "superfund" && /deleted/i.test(r.status || "")) bits.push("Taken off the list");
   if (k !== "ust" && k !== "fuds" && year(r.reported)) bits.push((k === "superfund" ? "Listed " : "Since ") + year(r.reported));
   if (k !== "radon" && k !== "flood") bits.push(dist(r.distance_m));
+  if (r.place_doubt) bits.push("map point may be off");
   if (k === "ust" && openCount === 0 && recs.length > 1) bits.push(recs.length + " cases, all closed");
   else if (k !== "ust" && recs.length > 1) bits.push("+" + (recs.length - 1) + " more");
   const li = document.createElement("li");
@@ -293,6 +305,7 @@ function render(data, where, keepMotion) {
   const n = kinds.length;
   $("#count").textContent = n === 0 ? "No hazard records within our distances." : `${n} kind${n > 1 ? "s" : ""} of public record nearby. Tap a window or a name.`;
   if (data.query && data.query.geocoder === "osm") $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">Address located with OpenStreetMap (© OpenStreetMap contributors)</span>');
+  if (data.query && data.query.state_guessed) $("#count").insertAdjacentHTML("afterbegin", '<span class="credit">No state given, so this is the first match. Add the state if it is the wrong town.</span>');
   const litN = drawWindows(groups, data.flood, "done");
   if (!keepMotion) playReveal(litN);
   $("#fence").style.display = groups.cemetery ? "" : "none";
@@ -402,7 +415,8 @@ function openSheet(k, recs, floodUnknown) {
       if (grp.length > 1) bits.push(grp.length + " cases");
       if (k === "fuds" && r.status) bits.push(fudsStatus(r));
       else if (k !== "ust" && r.status) bits.push(r.status);
-      if (r.substance) bits.push(r.substance);
+      if (cleanSubstance(r.substance)) bits.push(cleanSubstance(r.substance));
+      if (r.place_doubt) bits.push("EPA lists it in " + r.place_doubt + ", but its point sits among records from other towns, so it may be off");
       if (year(r.reported)) bits.push((k === "ust" ? "reported " : k === "superfund" ? "listed " : "since ") + year(r.reported));
       const dateLabel = r.dataset_date ? "Data fetched " + r.dataset_date : "date unknown";
       const linkLabel = LINK_LABEL[k] || "Official record";

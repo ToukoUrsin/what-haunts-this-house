@@ -82,7 +82,7 @@ The same pattern applies to `fuds_mrs_polygons` and `radon_polygons`. Radon poly
   "generated_at": "ISO-8601 timestamp",
   "ust_release_count": 123456,
   "npl_site_count": 1340,
-  "fuds_property_count": 4500,
+  "fuds_property_count": 8837,
   "well_count": 130121,
   "radon_high_zone_area_km2": 999999,
   "proof_number_sample_size": 10000,

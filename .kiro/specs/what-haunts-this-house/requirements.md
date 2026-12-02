@@ -389,3 +389,20 @@ User stories and acceptance criteria use EARS (Easy Approach to Requirements Syn
 70. **[Event-driven]** When records of one or more kinds are found, night shall fall over the scene in proportion to the number of kinds (one kind: night, moon, first stars, a crack; two: deeper night, more stars, cloud, missing shingles, fog; three: a bare tree, a boarded door, a crooked chimney; four or more: a second fog bank and a red moon), the windows shall light one after another with their ghosts rising, and the yard sign's rider shall drop with the number of kinds nearby.
 71. **[Optional feature]** Where the visitor turns sound on, the reveal shall play wind as night falls and one bell per ghost as it rises, made in the browser with no audio files; sound shall be off until turned on and the choice shall be remembered on that device.
 72. **[Ubiquitous]** With prefers-reduced-motion, the scene shall show its final state with no transition or animation.
+
+---
+
+## US-29 No confident answer for the wrong place (judge round 4)
+
+*Written by Claude from two AI judges' round-4 reviews, after the Kiro free tier's monthly limit ran out; built by Claude.*
+
+**As a** person checking an address,  
+**I want to** know when the address or a record may not be where I think,  
+**so that** a quiet result or an open case is never about the wrong place.
+
+### Acceptance criteria
+
+73. **[Unwanted behaviour]** If the geocoder's match names a different street than the one typed (for example "742 Evergreen Terrace, Springfield" matched to "742 TER, SPRINGFIELD, MO"), then the system shall not use that match; when no geocoder matches the typed street, the API shall answer 404 `address_not_found`.
+74. **[Event-driven]** When the typed address names neither a state nor a ZIP code, the result shall say that no state was given, so this is the first match, and to add the state if it is the wrong town.
+75. **[Ubiquitous]** A leaking-tank record whose agency town matches no other record within 3 km (with at least 5 such records around it) shall be kept but marked: it sorts after the other cases of the same status, its row says "map point may be off", and its sheet entry names the agency's town. numbers.json shall report the open-case share both with and without these records.
+76. **[Ubiquitous]** Distances under half a mile shall be shown in feet (so a tank at 1,480 ft never reads "0.3 mi" against a 1,500 ft rule), EPA substance values shall show each real value once and drop "Unknown", and the methods page shall say how many old-military records near sample addresses have a cleanup project open or planned.

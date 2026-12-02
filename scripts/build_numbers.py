@@ -81,6 +81,8 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
     two_plus_kinds = 0
     states = set()
     open_tank_count = 0  # addresses within 457 m of at least one Open UST case
+    open_tank_sure_count = 0  # the same, counting only cases whose map point is not in doubt
+    fuds_open_project_count = 0  # near an old military record whose cleanup project is open or planned
 
     for lat, lon, _state in homes:
         result = find_haunts(lat, lon, conn)
@@ -100,7 +102,12 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
             if layer_obj.layer == "ust":
                 if any(getattr(r, "open", False) or r.status == "Open" for r in layer_obj.records):
                     open_tank_count += 1
+                if any((getattr(r, "open", False) or r.status == "Open") and not getattr(r, "place_doubt", None) for r in layer_obj.records):
+                    open_tank_sure_count += 1
                 break
+        for layer_obj in result.haunts:
+            if layer_obj.layer == "fuds" and any((r.status or "") == "Properties with projects" for r in layer_obj.records):
+                fuds_open_project_count += 1
 
         states.add(_state)
         if len(layer_names & hazard_layers) >= 2:
@@ -158,6 +165,8 @@ def run_proof(conn: sqlite3.Connection, homes: list, quick: bool) -> dict:
         "states_in_sample": len(states),
         "share_open_tank_case_pct": share(open_tank_count),
         "share_open_tank_case_ci95_pct": wilson(open_tank_count, n),
+        "share_open_tank_case_point_not_in_doubt_pct": share(open_tank_sure_count),
+        "share_fuds_open_project_pct": share(fuds_open_project_count),
         "baselines": {
             "listing_page": {
                 "what": "Records of these four kinds shown on a Zillow, Redfin or Realtor.com listing page",
@@ -237,7 +246,19 @@ def main():
     meta_path = sample_path.with_suffix(".meta.json")
     if meta_path.exists():
         m = json.loads(meta_path.read_text())
-        out["sample"] = {k: m.get(k) for k in ("scope", "seed", "nad_lines", "residential_candidates", "states_in_sample", "addr_type_in_reservoir")}
+        out["sample"] = {k: m.get(k) for k in ("scope", "seed", "nad_lines", "states_in_sample", "addr_type_in_reservoir")}
+        # The type filter runs on a reservoir drawn from every NAD line, not on the full file: say so in numbers.
+        types = m.get("addr_type_in_reservoir") or {}
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from sample_homes import NON_RESIDENTIAL
+            left_out = sum(c for t, c in types.items() if NON_RESIDENTIAL.search(t))
+        except Exception:
+            left_out = None
+        out["sample"]["reservoir_rows"] = sum(types.values()) if types else None
+        out["sample"]["reservoir_left_out_non_home"] = left_out
+        out["sample"]["how"] = ("reservoir sampling over all nad_lines, then addresses whose type names a non-home use are left out of the reservoir, "
+                                "then the first sample_size of the rest (shuffled, same seed) are kept")
         out["sample"]["source"] = "US DOT National Address Database, release 24 (https://www.transportation.gov/gis/national-address-database)"
         out["sample"]["rule"] = "every NAD address except ones whose type names a non-residential use (commercial, industrial, educational, government, retail, vacant land, ...); most addresses are typed Unknown and are kept"
 

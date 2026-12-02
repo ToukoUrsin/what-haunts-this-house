@@ -62,6 +62,41 @@ def _tidy(address: str) -> str:
     )
 
 
+_SUFFIX = set("""st street ave avenue av rd road dr drive ln lane blvd boulevard ct court pl place ter terrace terr way cir circle pkwy parkway hwy highway sq square trl trail pike tpke turnpike aly alley loop row run walk xing crossing n s e w ne nw se sw north south east west""".split())
+_ORDINAL = {"first": "1st", "second": "2nd", "third": "3rd", "fourth": "4th", "fifth": "5th", "sixth": "6th", "seventh": "7th",
+            "eighth": "8th", "ninth": "9th", "tenth": "10th", "eleventh": "11th", "twelfth": "12th"}
+
+
+def _street_words(street: str) -> set:
+    """The words that name a street, without the house number, type or direction:
+    "742 Evergreen Terrace" -> {"evergreen"}; "221 Hudson St" -> {"hudson"}."""
+    words = re.findall(r"[a-z0-9]+", street.lower())
+    while words and any(c.isdigit() for c in words[0]) and not re.fullmatch(r"\d+(st|nd|rd|th)", words[0]):
+        words = words[1:]
+    return {_ORDINAL.get(w, w) for w in words if w not in _SUFFIX and len(w) > 1}
+
+
+def same_street(typed: str, matched: str) -> bool:
+    """False when the geocoder answered with a different street than the one typed
+    (Census turned "742 Evergreen Terrace, Springfield" into "742 TER, SPRINGFIELD, MO").
+    Only the part before the first comma is compared; a word counts as the same when it
+    matches exactly, one starts with the other (4+ letters), or they differ by a typo."""
+    t = _street_words(typed.split(",")[0])
+    m = _street_words(matched.split(",")[0])
+    if not t:
+        return True
+    if not m:
+        return False
+    import difflib
+    for a in t:
+        for b in m:
+            if a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a))):
+                return True
+            if len(a) >= 5 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.8:
+                return True
+    return False
+
+
 class GeocoderResult(NamedTuple):
     lat: float
     lon: float
@@ -99,6 +134,9 @@ def _osm(address: str) -> GeocoderResult | None:
     r, a = rows[0], rows[0].get("address", {})
     # Accept only results with a house_number; street-only results are not found (US-1, AC 2)
     if not a.get("house_number"):
+        return None
+    # A different street than the one typed is not a match either.
+    if not same_street(address, a.get("road") or ""):
         return None
     # Use the normalised form of what the user typed, not OSM's label (AC 63)
     label = _tidy(address)
@@ -172,6 +210,8 @@ def _census(address: str) -> GeocoderResult:
         raise AddressNotFound(f"No match for: {address!r}")
 
     best = matches[0]
+    if not same_street(address, best.get("matchedAddress", "")):
+        raise AddressNotFound(f"Census matched another street for: {address!r}")
     coords = best["coordinates"]
     return GeocoderResult(
         lat=float(coords["y"]),

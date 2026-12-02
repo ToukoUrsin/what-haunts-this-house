@@ -83,6 +83,21 @@ def coords_in_range(lat: float, lon: float) -> bool:
 import re as _re
 
 _ZIP_RE = _re.compile(r'\b\d{5}\b')
+_STATE_CODES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY".split())
+_STATE_NAMES = ("alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa "
+                "kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada "
+                "ohio oklahoma oregon pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming puerto").split()
+
+
+def state_given(address: str) -> bool:
+    """True when the address names a state or a ZIP code after the street. Without one,
+    "12 Elm St, Springfield" is whichever Springfield the geocoder picks first."""
+    if _ZIP_RE.search(address):
+        return True
+    rest = address.split(",", 1)[1] if "," in address else address
+    words = _re.findall(r"[A-Za-z]+", rest)
+    return any(w.upper() in _STATE_CODES for w in words) or any(w.lower() in _STATE_NAMES for w in words) \
+        or bool(_re.search(r"\b(new (hampshire|jersey|mexico|york)|(north|south) (carolina|dakota)|west virginia|rhode island|district of columbia)\b", rest.lower()))
 _HOUSE_NUMBER_RE = _re.compile(r'^\s*\d')
 
 
@@ -121,6 +136,7 @@ def record_to_dict(rec: Record) -> dict:
         "reported": rec.reported,
         "status": rec.status,
         "open": rec.open,
+        "place_doubt": rec.place_doubt,
         "substance": rec.substance,
         "source_url": rec.source_url,
         "dataset_date": rec.dataset_date,
@@ -200,6 +216,7 @@ class Handler(BaseHTTPRequestHandler):
             lat, lon = coords
             address_used = f"{lat},{lon}"
             geocoder = None
+            state_guessed = False
             if not coords_in_range(lat, lon):
                 self._json(400, {"error": "coordinates outside supported range"})
                 return
@@ -213,6 +230,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = geocode(address_param)
                 lat, lon, address_used = result.lat, result.lon, result.matched_address
                 geocoder = getattr(result, "source", "census")
+                state_guessed = not state_given(address_param)
             except AddressNotFound:
                 self._json(404, {"error": "address_not_found"})
                 return
@@ -240,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
             # Seed the FEMA cache so /api/flood can reuse this query (US-15, AC 45)
             flood_cache.seed(lat, lon, lambda: query_flood(lat, lon, timeout=FLOOD_QUERY_TIMEOUT_S))
             self._json(200, {
-                "query": {"lat": haunt_result.lat, "lon": haunt_result.lon, "address_used": haunt_result.address_used, "geocoder": geocoder},
+                "query": {"lat": haunt_result.lat, "lon": haunt_result.lon, "address_used": haunt_result.address_used, "geocoder": geocoder, "state_guessed": state_guessed},
                 "haunts": [haunt_layer_to_dict(h) for h in haunt_result.haunts],
                 "flood": {"status": "pending", "zone": None, "source_url": ""},
                 "nearest": haunt_result.nearest,
@@ -287,6 +305,7 @@ class Handler(BaseHTTPRequestHandler):
                 "lon": haunt_result.lon,
                 "address_used": haunt_result.address_used,
                 "geocoder": geocoder,
+                "state_guessed": state_guessed,
             },
             "haunts": [haunt_layer_to_dict(h) for h in haunt_result.haunts],
             "flood": flood_dict,

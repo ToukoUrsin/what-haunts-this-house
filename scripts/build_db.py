@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import difflib
 import json
 import math
 import os
@@ -89,8 +90,10 @@ CREATE TABLE IF NOT EXISTS ust (
     status      TEXT,
     substance   TEXT,
     source_url  TEXT,
-    dataset_date TEXT
+    dataset_date TEXT,
+    place_doubt TEXT
 );
+CREATE INDEX IF NOT EXISTS ust_source ON ust(source_url);
 CREATE VIRTUAL TABLE IF NOT EXISTS ust_idx USING rtree(
     id, minLon, maxLon, minLat, maxLat
 );
@@ -295,6 +298,55 @@ def ms_to_date(v):
 
 
 UST_SKIPPED = {"imprecise_location": 0, "no_coordinates": 0, "shared_point_several_towns": 0}
+UST_PLACE_DOUBT = {"flagged": 0}
+
+
+def haversine_m(lat1, lon1, lat2, lon2):
+    p = math.pi / 180
+    a = math.sin((lat2 - lat1) * p / 2) ** 2 + math.cos(lat1 * p) * math.cos(lat2 * p) * math.sin((lon2 - lon1) * p / 2) ** 2
+    return 12_742_000 * math.asin(math.sqrt(a))
+
+
+def _town_key(town: str) -> str:
+    t = town.upper().replace("SAINT ", "ST ").replace("TOWNSHIP", "TWP")
+    return re.sub(r"[^A-Z]", "", t)
+
+
+def _same_town(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    if min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a)):
+        return True
+    return len(a) >= 5 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
+def place_doubts(points, radius_m=3000.0, min_neighbours=5):
+    """For each (lat, lon, town), the town when the point sits among records from other towns:
+    at least min_neighbours records with a town lie within radius_m and none of them is the
+    same town (allowing for typos). EPA's row for a Flint, MI point said Grand Blanc, 10 km
+    away. Such records are kept but marked, since a nearby town line can also cause it."""
+    cell = 0.02
+    grid = {}
+    keys = [_town_key(t) for _, _, t in points]
+    for i, (lat, lon, _) in enumerate(points):
+        grid.setdefault((int(lat // cell), int(lon // cell)), []).append(i)
+    out = [None] * len(points)
+    k = int(radius_m / 2000) + 1
+    for i, (lat, lon, town) in enumerate(points):
+        if not keys[i]:
+            continue
+        cy, cx = int(lat // cell), int(lon // cell)
+        near = set()
+        n = 0
+        for dy in range(-k, k + 1):
+            for dx in range(-k, k + 1):
+                for j in grid.get((cy + dy, cx + dx), ()):
+                    if j != i and keys[j] and haversine_m(lat, lon, points[j][0], points[j][1]) <= radius_m:
+                        n += 1
+                        near.add(keys[j])
+        if n >= min_neighbours and keys[i] not in near and not any(_same_town(keys[i], o) for o in near):
+            out[i] = town.title()
+    return out
 
 
 def load_ust(conn: sqlite3.Connection) -> int:
@@ -341,16 +393,20 @@ def load_ust(conn: sqlite3.Connection) -> int:
             UST_SKIPPED["shared_point_several_towns"] += 1
         else:
             kept.append(row)
+    kept_towns = [t for row, t in zip(rows, towns) if len(at_point[(round(row[1], 5), round(row[0], 5))]) < 2]
     rows = kept
+    doubts = place_doubts([(row[1], row[0], t) for row, t in zip(rows, kept_towns)])
+    UST_PLACE_DOUBT["flagged"] = sum(1 for d in doubts if d)
+    rows = [row + (d,) for row, d in zip(rows, doubts)]
 
     conn.executemany(
-        "INSERT INTO ust (lon,lat,name,reported,status,substance,source_url,dataset_date) "
-        "VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO ust (lon,lat,name,reported,status,substance,source_url,dataset_date,place_doubt) "
+        "VALUES (?,?,?,?,?,?,?,?,?)",
         rows,
     )
     conn.execute("INSERT INTO ust_idx SELECT id,lon,lon,lat,lat FROM ust")
     conn.commit()
-    print(f"  ust skipped: {UST_SKIPPED}")
+    print(f"  ust skipped: {UST_SKIPPED}; point in doubt (kept, marked): {UST_PLACE_DOUBT}")
     return len(rows)
 
 def load_npl(conn: sqlite3.Connection) -> tuple[int, int]:
@@ -649,6 +705,7 @@ def write_sources(counts: dict) -> None:
         }
         if key == "ust":
             out[key]["skipped"] = dict(UST_SKIPPED)
+            out[key]["point_in_doubt"] = UST_PLACE_DOUBT["flagged"]
     (DATA / "sources.json").write_text(
         json.dumps(out, indent=2) + "\n", encoding="utf-8"
     )

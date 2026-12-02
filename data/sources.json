@@ -8,7 +8,8 @@
       "imprecise_location": 43598,
       "no_coordinates": 887,
       "shared_point_several_towns": 4902
-    }
+    },
+    "point_in_doubt": 3316
   },
   "npl": {
     "label": "Superfund NPL Sites (points)",

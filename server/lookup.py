@@ -105,6 +105,7 @@ class Record:
     source_url: Optional[str]
     dataset_date: Optional[str]
     open: bool = False       # True iff status == "Open" (UST records)
+    place_doubt: Optional[str] = None   # UST: the agency's town, when the point sits among records from other towns
 
 
 @dataclass
@@ -179,10 +180,14 @@ def _query_point_layer(conn, table, idx_table, lat, lon, radius_m):
 def query_ust(conn: sqlite3.Connection, lat: float, lon: float) -> list:
     """Return UST release records within 457 m. Open cases come first, then closed, both sorted by distance."""
     recs = _query_point_layer(conn, "ust", "ust_idx", lat, lon, DIST_UST_M)
+    has_doubt = any(c[1] == "place_doubt" for c in conn.execute("PRAGMA table_info(ust)"))
     for r in recs:
         r.open = (r.status == "Open")
-    # Open cases first (open=True sorts before False when negated), then by distance
-    recs.sort(key=lambda r: (not r.open, r.distance_m))
+        if has_doubt and r.source_url:
+            row = conn.execute("SELECT place_doubt FROM ust WHERE source_url = ? LIMIT 1", (r.source_url,)).fetchone()
+            r.place_doubt = row[0] if row else None
+    # Open cases first, then closed; within each, records whose point is in doubt go last, then by distance
+    recs.sort(key=lambda r: (not r.open, r.place_doubt is not None, r.distance_m))
     return recs
 
 

@@ -31,7 +31,7 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 - [x] **T18** Implement `query_wells(conn, lat, lon)`: nearest well within 1,000 m. *(US-5, AC 24)*
 - **T19** *(removed)* ~~`query_brownfields`~~: removed with brownfields layer.
 - [x] **T20** Implement `query_radon(conn, lat, lon)`: polygon containment for zones with `GRP == 1`. *(US-5, AC 26)*
-- [x] **T21** Implement `query_cemeteries(conn, lat, lon)`: nearest cemetery within 200 m; tag as non-hazard. *(layer ships empty)*
+- **T21** *(removed)* ~~`query_cemeteries`~~: the code path exists but the cemetery layer was dropped for launch (no complete national source), so it ships empty and is hidden.
 - [x] **T22** Implement `find_haunts(lat, lon, conn)` in `server/lookup.py`: call T15–T18, T20; assemble and return `HauntResult`. The `nearest` dict includes only `ust`, `superfund`, `fuds`, `wells` — no `cemetery` key. *(US-2, AC 8–11; US-8, AC 34)*
 - [x] **T23** Write `server/server.py`: Python 3.12 `http.server.BaseHTTPRequestHandler` routing. *(US-1, AC 3; US-7, AC 31)*
 
@@ -121,3 +121,4 @@ Numbered checklist of implementation tasks. Each task is small enough to complet
 
 > Claude's note: Kiro wrote the requirements, tasks and most code for T60 to T70 in run 12, then the CLI stopped with "You've reached your monthly usage limit" (free tier) while writing the tests. Claude finished it: checked-and-clear lines with the real flood zone, duplicate tank rows merged in the detail sheet too, the typed address tidied for the heading ("NJ", not "Nj"), the measured AC 3 (Kiro's draft said 100 ms with no measurement), the flood text in design.md, and T71.
 - [x] **T72** Night falls (US-28, AC 69 to 72): sky, stars, moon, wear and yard-sign rider driven by classes n0 to n4 that `drawWindows` sets from the number of lit windows; Web Audio wind and bells behind a sound toggle; reduced motion shows the final state. *(Claude, after Kiro's monthly limit ran out.)*
+- [x] **T73** Trust fixes from judge round 4 (US-29, AC 73 to 76): `same_street` check on Census and OpenStreetMap matches in `server/geocode.py`; `state_guessed` in the API query and a note on the page; `place_doubts` in `scripts/build_db.py` (3 km, 5 neighbours, typo-tolerant town match) with a `place_doubt` column, sorting and wording; feet under half a mile; substance clean-up; `share_open_tank_case_point_not_in_doubt_pct` and `share_fuds_open_project_pct` in numbers.json; steering files brought up to date with the shipped product. *(Claude, after Kiro's monthly limit ran out.)*
